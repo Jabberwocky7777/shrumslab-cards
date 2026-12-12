@@ -103,7 +103,7 @@ test('conditions: one is a plain condition, two get all or any', async ({ page }
 });
 
 test('colours: a switch and a picker; one written by hand stays text', async ({ page }) => {
-  await edit(page, 'mini-tile-card', { entity: 'script.movie_mode' });
+  await edit(page, 'mini-tile-card', { entity: 'script.dinner_time' });
   const look = page.locator('[data-group=look]');
   await look.locator('summary').click();
   await field(look, 'accent__on').check();
@@ -113,7 +113,7 @@ test('colours: a switch and a picker; one written by hand stays text', async ({ 
   expect((await last(page)).accent).toEqual([255, 0, 0]);
   await field(look, 'accent__on').uncheck();
   expect(await last(page)).not.toHaveProperty('accent');
-  await edit(page, 'mini-tile-card', { entity: 'script.movie_mode', accent: 'teal' });
+  await edit(page, 'mini-tile-card', { entity: 'script.dinner_time', accent: 'teal' });
   await look.locator('summary').click();
   await expect(field(look, 'accent')).toHaveValue('teal');
 });

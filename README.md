@@ -261,19 +261,19 @@ a script or scene; or the icon, name and state of anything else.
 
 ```yaml
 type: custom:shrumslab-mini-tile-card
-name: Fan 15 min
-active_name: Fan running
+name: Tea 5 min
+active_name: Tea is brewing
 icon: mdi:fan
 active_when:
-  entity: timer.fan
+  entity: timer.tea
   state: active
 tap_action:
   action: perform-action
   perform_action: timer.start
   target:
-    entity_id: timer.fan
+    entity_id: timer.tea
   data:
-    duration: "00:15:00"
+    duration: "00:05:00"
 ```
 
 <details><summary>The editor</summary>
@@ -537,8 +537,8 @@ columns:
       - type: custom:shrumslab-mini-tile-card
         entity: climate.bedroom
       - type: custom:shrumslab-mini-tile-card
-        entity: script.movie_mode
-        icon: mdi:movie-open
+        entity: script.dinner_time
+        icon: mdi:silverware
         confirmation: true
 ```
 

@@ -10,7 +10,7 @@
 //   node scripts/privacy-check.mjs --staged   checks the files staged for commit
 //   node scripts/privacy-check.mjs a.js b.md  checks just these files
 import { execFileSync } from 'node:child_process';
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 
 const DOMAINS = 'light|switch|lock|cover|climate|fan|media_player|alarm_control_panel|binary_sensor|sensor|camera|remote|script|scene|input_boolean|input_button|button|vacuum|valve|siren|weather|timer|group|person|device_tracker|humidifier|automation|calendar|number|input_number|counter';
@@ -24,7 +24,7 @@ const SERVICES = new Set(['turn_on', 'turn_off', 'toggle', 'set_temperature', 'o
 // The only object ids examples, tests and docs may use. None of them says anything about a real home.
 const GENERIC = new Set(`living_room_speaker kitchen_speaker bedroom_speaker office_speaker simple_radio
   living_room_ceiling living_room_lamp living_room kitchen kitchen_counter hallway bedroom bedroom_reading porch hidden_helper
-  fan_socket fan steps_today steps_week energy_today new_counter walking_pad home front_door garage_door back_window movie_mode evening
+  fan_socket tea steps_today steps_week energy_today new_counter washing_machine home front_door garage_door back_window dinner_time evening
   offline_devices phone_battery outside_temperature example x gone lights outer inner`.split(/\s+/));
 
 const IMAGE = /\.(png|jpe?g|gif|webp|heic|heif|bmp|tiff?|avif|ico)$/i;
@@ -94,16 +94,26 @@ function scan(path, chunks) {
   }
 }
 
+/** A file's text, or undefined when it is not there. */
+function read(path) {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch (e) {
+    if (e.code === 'ENOENT' || e.code === 'EISDIR') return undefined;
+    throw e;
+  }
+}
+
 const DENYLIST = 'private/denylist.txt';
-const denied = existsSync(DENYLIST)
-  ? readFileSync(DENYLIST, 'utf8').split('\n').map((w) => w.trim().toLowerCase()).filter((w) => w && !w.startsWith('#')) : [];
+const denied = (read(DENYLIST) ?? '').split('\n').map((w) => w.trim().toLowerCase()).filter((w) => w && !w.startsWith('#'));
 
 for (const path of files()) {
-  if (SKIP.has(path) || !existsSync(path) || statSync(path).isDirectory()) continue;
+  if (SKIP.has(path)) continue;
   if (IMAGE.test(path) && !IMAGE_DIRS.test(path)) report(path, 0, 'image outside docs/images/', path);
   if (/\.(glb|blend|heic|zip)$/i.test(path)) report(path, 0, 'model, photo or archive file', path);
   if (BINARY.test(path)) continue;
-  const source = readFileSync(path, 'utf8');
+  const source = read(path);
+  if (source === undefined) continue; // deleted, but still in the index
   const chunks = textOf(path, source);
   if (Array.isArray(chunks)) scan(path, chunks);
   else scan(path, source.split('\n').map((text, i) => ({ line: i + 1, text })));

@@ -34,7 +34,7 @@ test('the clock', () => {
 
 test('mini tile: the mode, and a confirmation that covers the default action', () => {
   const mode = (entity?: string, m?: any) => miniTileMode({ type: 'x', entity, mode: m });
-  assert.deepEqual([mode('climate.living_room'), mode('script.movie_mode'), mode(undefined), mode('sensor.x'), mode('sensor.x', 'action')], ['climate', 'action', 'action', 'generic', 'action']);
+  assert.deepEqual([mode('climate.living_room'), mode('script.dinner_time'), mode(undefined), mode('sensor.x'), mode('sensor.x', 'action')], ['climate', 'action', 'action', 'generic', 'action']);
   const tap = (config: object) => miniTileActions({ type: 'x', ...config }).tap_action;
   assert.deepEqual(tap({ entity: 'switch.x', confirmation: true }), { action: 'toggle', confirmation: true });
   assert.deepEqual(tap({ entity: 'lock.x', confirmation: true }), { action: 'more-info' });

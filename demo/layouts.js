@@ -42,9 +42,9 @@ export const tablet = {
       cards: [
         { type: 'custom:shrumslab-mini-tile-card', entity: 'climate.living_room', show_buttons: true },
         { type: 'custom:shrumslab-mini-tile-card', entity: 'climate.bedroom' },
-        { type: 'custom:shrumslab-mini-tile-card', entity: 'script.movie_mode', icon: 'mdi:movie-open', confirmation: true },
-        { type: 'custom:shrumslab-mini-tile-card', name: 'Fan 15 min', active_name: 'Fan running', icon: 'mdi:fan', active_when: { entity: 'timer.fan', state: 'active' },
-          tap_action: { action: 'perform-action', perform_action: 'timer.start', target: { entity_id: 'timer.fan' }, data: { duration: '00:15:00' } } },
+        { type: 'custom:shrumslab-mini-tile-card', entity: 'script.dinner_time', icon: 'mdi:silverware', confirmation: true },
+        { type: 'custom:shrumslab-mini-tile-card', name: 'Tea 5 min', active_name: 'Tea is brewing', icon: 'mdi:tea', active_when: { entity: 'timer.tea', state: 'active' },
+          tap_action: { action: 'perform-action', perform_action: 'timer.start', target: { entity_id: 'timer.tea' }, data: { duration: '00:05:00' } } },
       ],
     },
   ],

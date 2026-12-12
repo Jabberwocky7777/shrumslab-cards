@@ -47,7 +47,7 @@ test('every card survives an empty home and missing entities', async ({ page }) 
 
 test.describe('stat bars', () => {
   test('under and over the goal', async ({ page }) => {
-    await mount(page, 'stat-bars-card', { entity: 'sensor.steps_today', goal: 8000, status_entity: 'binary_sensor.walking_pad', secondary_entity: 'sensor.steps_week' });
+    await mount(page, 'stat-bars-card', { entity: 'sensor.steps_today', goal: 8000, status_entity: 'binary_sensor.washing_machine', secondary_entity: 'sensor.steps_week' });
     await expect(page.locator('.day')).toHaveCount(7);
     await expect(page.locator('.number b')).toHaveText('6,482');
     await expect(page.locator('.bar.over')).toHaveCount(3);
@@ -148,13 +148,13 @@ test.describe('status bar', () => {
     await mount(page, 'status-bar-card', { weather: 'weather.home', chips: [
       { entity: 'lock.front_door', text: '{name} {state}', warn_when: { state: 'unlocked' } },
       { entity: 'sensor.phone_battery', show_when: { below: 20 } },
-      { entity: 'binary_sensor.walking_pad', text: 'Walking', highlight_when: { state: 'on' } },
+      { entity: 'binary_sensor.washing_machine', text: 'Washing', highlight_when: { state: 'on' } },
     ] });
     await expect(page.locator('.clock')).toHaveText('9:59AM');
     await expect(page.locator('.date')).toHaveText('Thursday, January 1');
     await expect(page.locator('.weather')).toHaveText('55° outside');
-    await expect(page.locator('.chip')).toHaveText(['Front Door Locked', 'Walking']);
-    await expect(page.locator('.chip.highlight')).toHaveText('Walking');
+    await expect(page.locator('.chip')).toHaveText(['Front Door Locked', 'Washing']);
+    await expect(page.locator('.chip.highlight')).toHaveText('Washing');
     await page.clock.runFor(31_000);
     await expect(page.locator('.clock')).toHaveText('10:00AM');
     await set(page, 'lock.front_door', 'unlocked');
@@ -186,12 +186,12 @@ test.describe('mini tile', () => {
   });
 
   test('action: runs, asks first, and lights up while active', async ({ page }) => {
-    await mount(page, 'mini-tile-card', { entity: 'script.movie_mode', confirmation: true, active_when: { state: 'on' }, active_name: 'Movie time' });
+    await mount(page, 'mini-tile-card', { entity: 'script.dinner_time', confirmation: true, active_when: { state: 'on' }, active_name: 'Dinner is ready' });
     await page.evaluate(() => { window.__test.confirm = true; });
     await page.locator('.main').click();
     expect((await events(page))[0].type).toBe('confirm');
     await expect(page.locator('ha-card')).toHaveClass(/active/);
-    await expect(page.locator('.name')).toHaveText('Movie time');
+    await expect(page.locator('.name')).toHaveText('Dinner is ready');
   });
 
   test('anything else: icon, name and state', async ({ page }) => {
@@ -233,6 +233,6 @@ test('theme: auto uses Home Assistant\'s colours, --shrum-* variables win, and a
   expect(await background()).toBe('rgb(28, 28, 28)');
   await page.evaluate(() => document.body.style.setProperty('--shrum-card', 'rgb(1, 2, 3)'));
   expect(await background()).toBe('rgb(1, 2, 3)');
-  await mount(page, 'mini-tile-card', { entity: 'script.movie_mode', accent: [9, 8, 7], active_when: { state: 'off' } });
+  await mount(page, 'mini-tile-card', { entity: 'script.dinner_time', accent: [9, 8, 7], active_when: { state: 'off' } });
   expect(await background()).toBe('rgb(9, 8, 7)');
 });

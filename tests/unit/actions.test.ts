@@ -7,7 +7,7 @@ const tap = (entity: string | undefined, tap_action?: ActionConfig, hass?: Hass)
 
 test('lights toggle, sensors open their details, and nothing happens without an entity', () => {
   assert.deepEqual(defaultTap('light.kitchen'), { action: 'toggle' });
-  assert.deepEqual(defaultTap('script.movie_mode'), { action: 'toggle' });
+  assert.deepEqual(defaultTap('script.dinner_time'), { action: 'toggle' });
   assert.deepEqual(defaultTap('sensor.steps_today'), { action: 'more-info' });
   assert.deepEqual(defaultTap(undefined), { action: 'none' });
   assert.equal(resolveAction('hold', 'light.kitchen').action, 'more-info');
