@@ -1,0 +1,38 @@
+{
+  "name": "shrumslab-cards",
+  "version": "0.1.0",
+  "description": "Flat, fast dashboard cards for Home Assistant wall tablets and phones",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "build": "vite build",
+    "postbuild": "node scripts/check-bundle.mjs",
+    "dev": "vite build --watch",
+    "serve": "node tests/harness/server.mjs",
+    "lint": "eslint . && tsc --noEmit",
+    "test": "node --test \"tests/unit/*.test.ts\"",
+    "test:render": "playwright test",
+    "screenshots": "npm run build && node scripts/screenshots.mjs",
+    "privacy": "node scripts/privacy-check.mjs",
+    "check": "npm run lint && npm run privacy && npm test && npm run build && npm run test:render",
+    "prepare": "node scripts/install-hooks.mjs"
+  },
+  "dependencies": {
+    "lit": "3.3.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@mdi/js": "7.4.47",
+    "@playwright/test": "1.56.1",
+    "@types/node": "^24.0.0",
+    "acorn": "^8.19.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.75.0",
+    "vite": "8.4.2",
+    "yaml": "^2.9.1"
+  }
+}
