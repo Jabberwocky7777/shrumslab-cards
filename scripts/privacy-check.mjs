@@ -75,8 +75,12 @@ function textOf(path, source) {
 const problems = [];
 const report = (path, line, what, match) => problems.push(`${path}${line ? `:${line}` : ''}  ${what}: ${match}`);
 
+// The two hashes a workflow needs: an action pinned to a commit, and the checksum of a download.
+const PIN = /^\s*(- )?(uses: [\w./-]+@[0-9a-f]{40} # \S+|SHA256: [0-9a-f]{64})\s*$/;
+
 function scan(path, chunks) {
   for (const { line, text } of chunks) {
+    if (path.startsWith('.github/workflows/') && PIN.test(text)) continue;
     for (const m of text.matchAll(ENTITY)) {
       const [whole, , object] = m;
       if (SERVICES.has(object) || GENERIC.has(object)) continue;
