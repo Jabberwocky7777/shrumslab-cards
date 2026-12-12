@@ -1,0 +1,17 @@
+# dependencies and build output (CI builds dist/ and attaches it to the release)
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.DS_Store
+
+# Private house data never belongs in this repo (README, "Privacy").
+private/
+*.zip
+*.heic
+*.jpg
+*.jpeg
+*.png
+!docs/images/*.png
+/gitleaks
