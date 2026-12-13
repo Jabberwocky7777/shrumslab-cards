@@ -5,7 +5,7 @@ import { UNAVAILABLE, nameOf } from './format.ts';
 import type { Hass, HassEntity, IncludeConfig, TileConfig, TileGridConfig } from './types.ts';
 
 const list = (v: string | string[] | undefined): string[] => (v === undefined || v === null || v === '' ? [] : Array.isArray(v) ? v : [v]);
-const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+export const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 
 export function areaOf(hass: Hass, entityId: string): string | undefined {
   const entry = hass.entities?.[entityId];

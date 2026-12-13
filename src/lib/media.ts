@@ -53,14 +53,17 @@ export function playPauseService(entity: HassEntity | undefined): string | undef
  */
 export function artPath(entity: HassEntity | undefined): string | undefined {
   const { entity_picture: picture, entity_picture_local: local } = entity?.attributes ?? {};
-  for (const path of [local, picture]) {
-    if (typeof path !== 'string' || !path.startsWith('/')) continue;
-    try {
-      const url = new URL(path, 'http://ha.invalid');
-      // "/.//host" parses to the path "//host", which would be another host when used again
-      if (url.origin === 'http://ha.invalid' && !url.pathname.startsWith('//')) return url.pathname + url.search;
-    } catch { /* not a path */ }
-  }
+  return ownPath(local) ?? ownPath(picture);
+}
+
+/** A picture's path when it is on Home Assistant itself, such as /local/cat.jpg. */
+export function ownPath(path: unknown): string | undefined {
+  if (typeof path !== 'string' || !path.startsWith('/')) return undefined;
+  try {
+    const url = new URL(path, 'http://ha.invalid');
+    // "/.//host" parses to the path "//host", which would be another host when used again
+    if (url.origin === 'http://ha.invalid' && !url.pathname.startsWith('//')) return url.pathname + url.search;
+  } catch { /* not a path */ }
   return undefined;
 }
 

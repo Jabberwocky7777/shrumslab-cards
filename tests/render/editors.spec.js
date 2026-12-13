@@ -20,17 +20,22 @@ const SIMPLE = {
   'status-bar-card': [{ chips: [] }, 'weather_text', 'outdoors'],
   'mini-tile-card': [{ entity: 'climate.living_room' }, 'name', 'Heating'],
   'attention-card': [{ items: [] }, 'title', 'Heads up'],
+  'appliance-card': [{ appliances: [{ status_entity: 'sensor.washer_status' }] }, 'title', 'Laundry'],
+  'pets-card': [{ pets: [{ name: 'Cat 1' }] }, 'title', 'Cats'],
+  'people-card': [{ people: [{ entity: 'person.alex' }] }, 'title', 'Family'],
+  'workout-card': [{ status_entity: 'sensor.treadmill_status', speed_presets: [1, 1.5] }, 'name', 'Walk'],
+  screensaver: [{ chips: [] }, 'idle_seconds', 300, 120],
   'panel-layout': [{ columns: [{ cards: [] }] }, 'padding', '4px'],
 };
 
-for (const [type, [config, name, value]] of Object.entries(SIMPLE)) {
+for (const [type, [config, name, value, usual = '']] of Object.entries(SIMPLE)) {
   test(`${type}: a change is reported and everything else is kept`, async ({ page }, info) => {
     const full = { ...config, my_own_key: { keep: ['me'] }, grid_options: { columns: 6 } };
     await edit(page, type, full);
-    await field(page, name).fill(value);
+    await field(page, name).fill(String(value));
     expect(await last(page)).toEqual({ type: `custom:shrumslab-${type}`, ...full, [name]: value });
     await page.screenshot({ path: info.outputPath(`${type}.png`), fullPage: true });
-    await field(page, name).fill('');
+    await field(page, name).fill(String(usual));
     expect(await last(page)).toEqual({ type: `custom:shrumslab-${type}`, ...full });
   });
 }
@@ -67,6 +72,23 @@ test('actions: a garage door can only be moved after "Ask first"', async ({ page
   await field(list, 'tap_action__confirm').check();
   await field(list, 'tap_action__text').fill('Open the garage?');
   expect((await last(page)).tiles).toEqual([{ entity: 'cover.garage_door', tap_action: { action: 'toggle', confirmation: { text: 'Open the garage?' } } }]);
+});
+
+test('pets: rows, a question that can be turned off, and the litter box in its own group', async ({ page }) => {
+  await edit(page, 'pets-card', {});
+  const list = page.locator('[data-list=pets]');
+  await list.getByRole('button', { name: 'Add', exact: true }).click();
+  await field(list, 'name').fill('Cat 1');
+  await field(list, 'last_fed_entity').selectOption('sensor.cat_1_last_fed');
+  await field(list, 'feed_action').selectOption('toggle');
+  await expect(field(list, 'feed_confirmation')).toBeChecked();
+  await field(list, 'feed_confirmation').uncheck();
+  expect((await last(page)).pets).toEqual([{ name: 'Cat 1', last_fed_entity: 'sensor.cat_1_last_fed', feed_action: { action: 'toggle' }, feed_confirmation: false }]);
+  const litter = page.locator('[data-group=litter]');
+  await litter.locator('summary').click();
+  await field(litter, 'level_entity').selectOption('sensor.litter_level');
+  await field(litter, 'low_below').fill('30');
+  expect((await last(page)).litter).toEqual({ level_entity: 'sensor.litter_level', low_below: 30 });
 });
 
 test('automatic tiles: filters live in include and disappear when empty', async ({ page }) => {

@@ -14,6 +14,11 @@ const EDITORS = {
   'status-bar-card': { weather: 'weather.home', chips: [{ entity: 'lock.front_door', icon: 'mdi:lock', text: '{name} {state}', warn_when: { state: 'unlocked' } }] },
   'mini-tile-card': { entity: 'climate.living_room', show_buttons: true },
   'attention-card': { items: [{ entity: 'binary_sensor.back_window', when: { state: 'on' }, text: '{name} is open', severity: 'warn' }] },
+  'appliance-card': { title: 'Laundry', appliances: [{ name: 'Washer', status_entity: 'sensor.washer_status', remaining_entity: 'sensor.washer_time_left' }, { name: 'Dryer', status_entity: 'sensor.dryer_status' }] },
+  'pets-card': { pets: [{ name: 'Cat 1', icon_or_picture: 'mdi:cat', last_fed_entity: 'sensor.cat_1_last_fed', weight_entity: 'sensor.cat_1_weight' }], litter: { level_entity: 'sensor.litter_level' } },
+  'people-card': { layout: 'list', people: [{ entity: 'person.alex', room_entity: 'sensor.alex_room' }, { entity: 'person.sam' }] },
+  'workout-card': { status_entity: 'sensor.treadmill_status', speed_entity: 'sensor.treadmill_speed', target_speed_entity: 'number.treadmill_target_speed', speed_presets: [1, 1.5, 2] },
+  screensaver: { media_player: 'media_player.music_room', sleep_when: { entity: 'binary_sensor.room_presence', state: 'off' } },
   'panel-layout': {
     header: { type: 'custom:shrumslab-status-bar-card' },
     columns: [{ weight: 1.25, cards: [{ type: 'custom:shrumslab-mini-tile-card', entity: 'climate.living_room' }] }, { weight: 1, cards: [] }],
@@ -33,9 +38,9 @@ try {
     await page.waitForFunction(() => window.__test);
     return page;
   };
-  for (const [name, path, width, height] of [['tablet', '/demo/tablet.html', 1024, 600], ['phone', '/demo/tablet.html?layout=phone', 390, 844]]) {
+  for (const [name, path, width, height] of [['tablet', '/demo/tablet.html', 1024, 600], ['tablet-family', '/demo/tablet.html?layout=family', 1024, 600], ['phone', '/demo/phone.html', 390, 844]]) {
     const page = await open(path, width, height);
-    await page.locator('shrumslab-stat-bars-card .day').first().waitFor();
+    await page.locator('shrumslab-status-bar-card .chip').first().waitFor();
     if (name === 'tablet') await page.evaluate(() => window.__test.hass.set('binary_sensor.back_window', 'on'));
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${OUT}/${name}.png` });

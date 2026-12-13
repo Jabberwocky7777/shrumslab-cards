@@ -1,12 +1,17 @@
 // Entry point of the bundle that HACS installs: registers every card and its editor.
 import './editor/card-editor.ts';
+import { ApplianceCard } from './cards/appliance.ts';
 import { AttentionCard } from './cards/attention.ts';
 import { MiniTileCard } from './cards/mini-tile.ts';
 import { NowPlayingCard } from './cards/now-playing.ts';
 import { PanelLayoutCard } from './cards/panel-layout.ts';
+import { PeopleCard } from './cards/people.ts';
+import { PetsCard } from './cards/pets.ts';
+import { ScreensaverCard } from './cards/screensaver.ts';
 import { StatBarsCard } from './cards/stat-bars.ts';
 import { StatusBarCard } from './cards/status-bar.ts';
 import { TileGridCard } from './cards/tile-grid.ts';
+import { WorkoutCard } from './cards/workout.ts';
 import type { CardKind } from './lib/validate.ts';
 import { en } from './strings/index.ts';
 
@@ -20,6 +25,11 @@ const CARDS: [string, CardKind, CustomElementConstructor][] = [
   ['shrumslab-mini-tile-card', 'mini-tile', MiniTileCard],
   ['shrumslab-attention-card', 'attention', AttentionCard],
   ['shrumslab-panel-layout', 'panel-layout', PanelLayoutCard],
+  ['shrumslab-appliance-card', 'appliance', ApplianceCard],
+  ['shrumslab-pets-card', 'pets', PetsCard],
+  ['shrumslab-people-card', 'people', PeopleCard],
+  ['shrumslab-workout-card', 'workout', WorkoutCard],
+  ['shrumslab-screensaver', 'screensaver', ScreensaverCard],
 ];
 
 window.customCards = window.customCards ?? [];

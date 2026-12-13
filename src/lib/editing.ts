@@ -79,6 +79,12 @@ export function actionFields(key: string): (data: Obj) => FormField[] {
   };
 }
 
+/** An action that asks first on its own: the switch next to it turns that off. */
+export const askedActionFields = (key: string, flag: string) => (data: Obj): FormField[] => [
+  { name: key, selector: { ui_action: {} } },
+  ...(data[key]?.action ? [{ name: flag, label: 'asks_first', selector: { boolean: {} }, default: true }] : []),
+];
+
 function confirmText(name: string, read: (d: Obj) => any, write: (d: Obj, confirmation: unknown) => Obj): FormField {
   return {
     name, label: 'confirm_text', selector: { text: {} },

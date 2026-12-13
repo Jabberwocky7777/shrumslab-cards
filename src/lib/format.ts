@@ -31,7 +31,7 @@ export function formatNumber(value: number, hass?: Hass, digits?: number): strin
   }
 }
 
-const words = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ') : s);
+export const words = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ') : s);
 
 export function formatState(entity: HassEntity | undefined, hass?: Hass): string {
   if (!entity) return 'Unavailable';
@@ -87,5 +87,3 @@ export function uses12Hour(option: unknown, hass?: Hass): boolean {
 
 export const formatDate = (date: Date, hass?: Hass, zone?: string): string =>
   dateTime(hass?.locale?.language ?? hass?.language, { weekday: 'long', month: 'long', day: 'numeric', timeZone: zone }).format(date);
-
-export const msToNextMinute = (now: number): number => 60_000 - (now % 60_000);

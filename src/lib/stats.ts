@@ -101,6 +101,22 @@ export function toBars(values: Map<string, number>, options: {
   }));
 }
 
+/** An SVG path through the days that have a value, drawn in a box of `width` by `height`. */
+export function sparkPath(values: (number | null)[], width: number, height: number): string {
+  const known = values.flatMap((v, i) => (v === null ? [] : [{ v, i }]));
+  if (known.length < 2) return '';
+  const low = Math.min(...known.map((p) => p.v));
+  const high = Math.max(...known.map((p) => p.v));
+  const round = (n: number) => Math.round(n * 10) / 10;
+  return known.map(({ v, i }, n) => `${n ? 'L' : 'M'}${round((i / (values.length - 1)) * width)} ${round(high === low ? height / 2 : height - ((v - low) / (high - low)) * height)}`).join('');
+}
+
+/** How much a value changed from the first to the last day that has one. */
+export function changeOver(values: (number | null)[]): number | undefined {
+  const known = values.filter((v): v is number => v !== null);
+  return known.length < 2 ? undefined : known[known.length - 1] - known[0];
+}
+
 /** Reads the daily values: statistics first, then history when the entity has none. */
 export async function loadDays(hass: Hass, entityId: string, type: StatType, days: number, now: number): Promise<Map<string, number>> {
   const zone = hass.config?.time_zone;

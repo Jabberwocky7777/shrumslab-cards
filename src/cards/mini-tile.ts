@@ -1,10 +1,10 @@
-import { css, html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit';
+import { css, html, nothing, type TemplateResult } from 'lit';
 import { ShrumCard, firstEntities } from '../base/card-base.ts';
 import { gestures } from '../base/gestures.ts';
+import { Pending, nudged } from '../base/pending.ts';
 import { tokens } from '../base/styles.ts';
 import { conditionEntities, matches } from '../lib/conditions.ts';
 import { formatNumber, formatState, isUnavailable, nameOf } from '../lib/format.ts';
-import { clamp } from '../lib/media.ts';
 import { miniTileActions, miniTileMode } from '../lib/mini-tile.ts';
 import type { Hass, HassEntity, MiniTileConfig } from '../lib/types.ts';
 import { t } from '../strings/index.ts';
@@ -12,11 +12,7 @@ import { iconFor } from './tile-grid.ts';
 
 export class MiniTileCard extends ShrumCard<MiniTileConfig> {
   static override kind = 'mini-tile' as const;
-  static override properties: PropertyDeclarations = { target: { state: true } };
-
-  declare private target?: number; // set with the buttons, until the thermostat reports it
-  private sendTimer?: ReturnType<typeof setTimeout>;
-  private settleTimer?: ReturnType<typeof setTimeout>;
+  private target = new Pending(this);
 
   static getStubConfig(hass: Hass) {
     const [entity] = firstEntities(hass, ['climate', 'scene', 'script', 'sensor'], 1, (id) => hass.states[id]?.state !== 'unavailable');
@@ -27,36 +23,19 @@ export class MiniTileCard extends ShrumCard<MiniTileConfig> {
     return [...(this.config?.entity ? [this.config.entity] : []), ...conditionEntities(this.config?.active_when)];
   }
 
-  protected override hassChanged(hass: Hass): void {
-    if (this.target !== undefined && hass.states[this.config?.entity ?? '']?.attributes.temperature === this.target) this.target = undefined;
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    clearTimeout(this.sendTimer);
-    clearTimeout(this.settleTimer);
-    this.target = undefined;
-  }
+  protected override hassChanged(hass: Hass): void { this.target.report(hass.states[this.config?.entity ?? '']?.attributes.temperature); }
 
   private nudge(entity: HassEntity, direction: number) {
     const a = entity.attributes;
-    const step = Number(a.target_temp_step) || 0.5;
-    const next = Number(this.target ?? a.temperature) + direction * step;
-    this.target = clamp(Math.round(next * 100) / 100, Number(a.min_temp ?? -Infinity), Number(a.max_temp ?? Infinity));
-    clearTimeout(this.sendTimer);
-    clearTimeout(this.settleTimer);
-    // several quick taps make one call
-    this.sendTimer = setTimeout(() => {
-      void this.hass?.callService('climate', 'set_temperature', { entity_id: entity.entity_id, temperature: this.target });
-      this.settleTimer = setTimeout(() => { this.target = undefined; }, 5000);
-    }, 600);
+    const next = nudged(Number(this.target.value ?? a.temperature), direction, Number(a.target_temp_step) || 0.5, a.min_temp, a.max_temp);
+    this.target.set(next, (temperature) => void this.hass?.callService('climate', 'set_temperature', { entity_id: entity.entity_id, temperature }));
   }
 
   private renderClimate(hass: Hass, config: MiniTileConfig, entity: HassEntity) {
     const a = entity.attributes;
     const degrees = (v: unknown) => `${formatNumber(Number(v), hass, 1)}°`;
     const current = a.current_temperature;
-    const target = this.target ?? a.temperature;
+    const target = this.target.value ?? a.temperature;
     const range = entity.state === 'off' ? formatState(entity, hass)
       : target !== undefined && target !== null ? degrees(target)
         : a.target_temp_low != null && a.target_temp_high != null ? `${degrees(a.target_temp_low)}–${degrees(a.target_temp_high)}` : formatState(entity, hass);

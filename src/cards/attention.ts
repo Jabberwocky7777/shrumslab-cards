@@ -27,13 +27,6 @@ export class AttentionCard extends ShrumCard<AttentionConfig> {
     return (this.config?.items ?? []).flatMap((item) => [...(item.entity ? [item.entity] : []), ...conditionEntities(item.when)]);
   }
 
-  /** Nothing to show: no height, and no gap in the dashboard either. */
-  private setHidden(hidden: boolean) {
-    if (this.hidden === hidden) return;
-    this.hidden = hidden;
-    this.dispatchEvent(new CustomEvent('card-visibility-changed', { bubbles: true, composed: true, detail: { value: !hidden } }));
-  }
-
   protected override renderCard(hass: Hass, config: AttentionConfig): TemplateResult | typeof nothing {
     const items = activeItems(config.items ?? [], hass);
     const empty = !items.length;

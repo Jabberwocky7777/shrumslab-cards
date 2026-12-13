@@ -4,7 +4,7 @@ import { cssColor } from '../../src/lib/color.ts';
 import { cssLength, fitScale } from '../../src/lib/fit.ts';
 import { ConfigError, validate, type CardKind } from '../../src/lib/validate.ts';
 
-const KINDS: CardKind[] = ['now-playing', 'stat-bars', 'tile-grid', 'status-bar', 'mini-tile', 'attention', 'panel-layout'];
+const KINDS: CardKind[] = ['now-playing', 'stat-bars', 'tile-grid', 'status-bar', 'mini-tile', 'attention', 'panel-layout', 'appliance', 'pets', 'people', 'workout', 'screensaver'];
 const bad = (kind: CardKind, config: unknown, message: RegExp) => assert.throws(() => validate(kind, config), (e: Error) => e instanceof ConfigError && message.test(e.message), JSON.stringify(config));
 
 test('every card accepts an empty config and unknown keys, and refuses a missing one', () => {
@@ -31,6 +31,15 @@ test('mistakes are named', () => {
   bad('attention', { items: [{ when: { any: {} } }] }, /"any" must be a list/);
   bad('panel-layout', { columns: [{ cards: [{}] }] }, /columns #1 cards #1 must be a card/);
   bad('panel-layout', { header: {} }, /header must be a card/);
+  bad('appliance', { appliances: [{ status_entity: 'washer' }] }, /appliances #1 status_entity: "washer" is not an entity id/);
+  bad('appliance', { appliances: [{ clear_action: 'reset' }] }, /clear_action needs an "action"/);
+  bad('pets', { pets: [{ feed_action: {} }] }, /pets #1 feed_action needs/);
+  bad('pets', { litter: { low_below: 200 } }, /litter low_below must be a number from 0 to 100/);
+  bad('people', { layout: 'grid' }, /layout must be one of: row, list, chips/);
+  bad('workout', { speed_presets: 2 }, /speed_presets must be a list/);
+  bad('workout', { speed_presets: ['fast'] }, /speed_presets must be a number/);
+  bad('screensaver', { dim: 4 }, /dim must be a number from 0 to 1/);
+  bad('screensaver', { sleep_when: 'on' }, /sleep_when must be a condition/);
   validate('tile-grid', { columns: 'auto' });
 });
 

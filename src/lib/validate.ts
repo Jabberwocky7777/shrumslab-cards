@@ -26,10 +26,7 @@ function oneOf(where: string, value: unknown, options: string[]) {
   if (!absent(value) && !options.includes(String(value))) throw new ConfigError(`${where} must be one of: ${options.join(', ')}`);
 }
 function actions(where: string, value: Obj) {
-  for (const key of GESTURES) {
-    if (absent(value[key])) continue;
-    if (!isObject(value[key]) || typeof value[key].action !== 'string') throw new ConfigError(`${where}${key} needs an "action", such as { action: more-info }`);
-  }
+  for (const key of GESTURES) action(`${where}${key}`, value[key]);
 }
 function condition(where: string, value: unknown) {
   if (absent(value)) return;
@@ -53,12 +50,22 @@ function list(where: string, value: unknown, check: (item: Obj, where: string) =
     check(item, `${where} #${i + 1}`);
   });
 }
+/** Options that hold an entity each. */
+const entities = (where: string, value: Obj, keys: string[]) => keys.forEach((key) => entity(`${where}${key}`, value[key]));
+const action = (where: string, value: unknown) => {
+  if (!absent(value) && (!isObject(value) || typeof value.action !== 'string')) throw new ConfigError(`${where} needs an "action", such as { action: more-info }`);
+};
 const row = (item: Obj, where: string) => { entity(`${where} entity`, item.entity); actions(`${where} `, item); };
 const card = (item: unknown, where: string) => {
   if (!isObject(item) || typeof item.type !== 'string') throw new ConfigError(`${where} must be a card with a "type"`);
 };
 
-const CHECKS: Record<string, (c: Obj) => void> = {
+const chips = (value: unknown) => list('chips', value, (chip, where) => {
+  row(chip, where);
+  for (const key of ['show_when', 'warn_when', 'highlight_when']) condition(`${where} ${key}`, chip[key]);
+});
+
+const CHECKS: Record<CardKind, (c: Obj) => void> = {
   'now-playing': (c) => {
     entity('entity', c.entity);
     entity('volume_entity', c.volume_entity);
@@ -85,10 +92,7 @@ const CHECKS: Record<string, (c: Obj) => void> = {
   'status-bar': (c) => {
     oneOf('time_format', c.time_format, ['12', '24']);
     entity('weather', c.weather);
-    list('chips', c.chips, (chip, where) => {
-      row(chip, where);
-      for (const key of ['show_when', 'warn_when', 'highlight_when']) condition(`${where} ${key}`, chip[key]);
-    });
+    chips(c.chips);
   },
   'mini-tile': (c) => {
     entity('entity', c.entity);
@@ -111,9 +115,58 @@ const CHECKS: Record<string, (c: Obj) => void> = {
     list('extra_cards', c.extra_cards, card);
     number('stack_below', c.stack_below, 0, 10000);
   },
+  appliance: (c) => {
+    oneOf('progress', c.progress, ['ring', 'bar']);
+    list('appliances', c.appliances, (a, where) => {
+      entities(`${where} `, a, ['status_entity', 'remaining_entity', 'end_time_entity', 'progress_entity', 'needs_attention_entity', 'error_entity']);
+      for (const key of ['running_when', 'done_when']) condition(`${where} ${key}`, a[key]);
+      actions(`${where} `, a);
+      action(`${where} clear_action`, a.clear_action);
+    });
+  },
+  pets: (c) => {
+    list('pets', c.pets, (pet, where) => {
+      entities(`${where} `, pet, ['weight_entity', 'visits_entity', 'last_fed_entity']);
+      actions(`${where} `, pet);
+      action(`${where} feed_action`, pet.feed_action);
+    });
+    number('overdue_after', c.overdue_after, 0, 1000);
+    action('feed_all_action', c.feed_all_action);
+    if (absent(c.litter)) return;
+    if (!isObject(c.litter)) throw new ConfigError('litter must hold level_entity, drawer_entity or status_entity');
+    entities('litter ', c.litter, ['level_entity', 'drawer_entity', 'status_entity']);
+    for (const key of ['low_below', 'full_above']) number(`litter ${key}`, c.litter[key], 0, 100);
+  },
+  people: (c) => {
+    oneOf('layout', c.layout, ['row', 'list', 'chips']);
+    number('battery_warn_below', c.battery_warn_below, 0, 100);
+    list('people', c.people, (person, where) => {
+      row(person, where);
+      entities(`${where} `, person, ['room_entity', 'battery_entity']);
+      action(`${where} find_action`, person.find_action);
+    });
+  },
+  workout: (c) => {
+    entities('', c, ['status_entity', 'speed_entity', 'distance_entity', 'steps_entity', 'time_entity', 'target_speed_entity']);
+    for (const key of ['running_when', 'paused_when', 'show_when']) condition(key, c[key]);
+    for (const key of ['start_action', 'pause_action', 'stop_action', 'reconnect_action']) action(key, c[key]);
+    number('speed_step', c.speed_step, 0.01, 100);
+    if (!absent(c.speed_presets) && !Array.isArray(c.speed_presets)) throw new ConfigError('speed_presets must be a list of numbers');
+    for (const n of c.speed_presets || []) number('speed_presets', n, 0, 1000);
+  },
+  screensaver: (c) => {
+    number('idle_seconds', c.idle_seconds, 5, 86_400);
+    number('dim', c.dim, 0, 1);
+    number('shift_seconds', c.shift_seconds, 0, 86_400);
+    oneOf('time_format', c.time_format, ['12', '24']);
+    entity('media_player', c.media_player);
+    chips(c.chips);
+    for (const key of ['sleep_when', 'wake_when', 'pause_when']) condition(key, c[key]);
+    for (const key of ['on_sleep_action', 'on_wake_action']) action(key, c[key]);
+  },
 };
 
-export type CardKind = 'now-playing' | 'stat-bars' | 'tile-grid' | 'status-bar' | 'mini-tile' | 'attention' | 'panel-layout';
+export type CardKind = 'appliance' | 'pets' | 'people' | 'workout' | 'screensaver' | 'now-playing' | 'stat-bars' | 'tile-grid' | 'status-bar' | 'mini-tile' | 'attention' | 'panel-layout';
 
 export function validate(kind: CardKind, config: unknown): void {
   if (!isObject(config)) throw new ConfigError('The card has no configuration');

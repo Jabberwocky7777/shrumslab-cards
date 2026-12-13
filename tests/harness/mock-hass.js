@@ -7,6 +7,9 @@ const light = (id, name, brightness) => entity(id, name, brightness ? 'on' : 'of
 const ALL_FEATURES = 1 | 2 | 4 | 8 | 16 | 32 | 128 | 256 | 1024 | 2048 | 4096 | 16384 | 32768 | 65536 | 262144;
 
 export function demoStates(now = Date.now()) {
+  const at = (minutes) => new Date(now + minutes * 60_000).toISOString();
+  /** An entity that has been like this for some minutes. */
+  const since = (minutes, [id, state]) => [id, { ...state, last_changed: at(-minutes) }];
   const player = (id, name, state, more = {}) => entity(id, name, state, {
     supported_features: ALL_FEATURES, volume_level: 0.35, is_volume_muted: false, shuffle: false, repeat: 'off',
     source: 'Streaming', source_list: ['Streaming', 'Line in', 'Television', 'Bluetooth'], sound_mode: 'Music', sound_mode_list: ['Music', 'Movie', 'Night'],
@@ -55,6 +58,41 @@ export function demoStates(now = Date.now()) {
     entity('timer.tea', 'Tea', 'idle'),
     entity('sensor.offline_devices', 'Offline devices', 'None'),
     entity('sensor.phone_battery', 'Phone battery', '64', { unit_of_measurement: '%', device_class: 'battery' }),
+    since(40, entity('sensor.washer_status', 'Washer', 'rinse', { icon: 'mdi:washing-machine' })),
+    entity('sensor.washer_time_left', 'Washer time left', '20', { unit_of_measurement: 'min', device_class: 'duration' }),
+    entity('counter.washer_loads', 'Washer loads to empty', '0'),
+    entity('event.washer_error', 'Washer error', at(-600), { event_type: 'door_open' }),
+    entity('sensor.dryer_status', 'Dryer', 'off', { icon: 'mdi:tumble-dryer' }),
+    entity('sensor.dryer_end', 'Dryer end', 'unknown', { device_class: 'timestamp' }),
+    entity('sensor.dryer_progress', 'Dryer progress', '0', { unit_of_measurement: '%' }),
+    entity('sensor.cat_1_weight', 'Cat 1 weight', '10.4', { unit_of_measurement: 'lb', device_class: 'weight', state_class: 'measurement' }),
+    entity('sensor.cat_1_visits', 'Cat 1 visits', '3'),
+    entity('sensor.cat_1_last_fed', 'Cat 1 last fed', at(-185), { device_class: 'timestamp' }),
+    entity('sensor.cat_2_weight', 'Cat 2 weight', '8.9', { unit_of_measurement: 'lb', device_class: 'weight', state_class: 'measurement' }),
+    entity('sensor.cat_2_visits', 'Cat 2 visits', '1'),
+    entity('sensor.cat_2_hours_since_fed', 'Cat 2 hours since fed', '13.5', { unit_of_measurement: 'h' }),
+    entity('sensor.litter_level', 'Litter level', '62', { unit_of_measurement: '%' }),
+    entity('sensor.litter_drawer', 'Waste drawer', '35', { unit_of_measurement: '%' }),
+    entity('sensor.litter_status', 'Litter box', 'ready'),
+    entity('script.feed_cat_1', 'Feed Cat 1', 'off'),
+    entity('script.feed_cat_2', 'Feed Cat 2', 'off'),
+    entity('script.feed_all_pets', 'Feed all pets', 'off'),
+    since(300, entity('person.alex', 'Alex', 'home')),
+    since(125, entity('person.sam', 'Sam', 'not_home')),
+    since(50, entity('person.robin', 'Robin', 'Work')),
+    entity('sensor.alex_room', 'Alex room', 'living_room'),
+    entity('sensor.sam_phone_battery', 'Sam phone battery', '14', { unit_of_measurement: '%', device_class: 'battery' }),
+    entity('script.ring_phone', 'Ring phone', 'off'),
+    entity('sensor.treadmill_status', 'Treadmill', 'idle'),
+    entity('sensor.treadmill_speed', 'Treadmill speed', '0', { unit_of_measurement: 'mph' }),
+    entity('sensor.treadmill_distance', 'Treadmill distance', '0.84', { unit_of_measurement: 'mi' }),
+    entity('sensor.treadmill_steps', 'Treadmill steps', '1920'),
+    entity('number.treadmill_target_speed', 'Treadmill target speed', '1.5', { min: 0.5, max: 4, step: 0.1, unit_of_measurement: 'mph' }),
+    entity('button.treadmill_start', 'Treadmill start', 'unknown'),
+    entity('button.treadmill_pause', 'Treadmill pause', 'unknown'),
+    entity('button.treadmill_stop', 'Treadmill stop', 'unknown'),
+    entity('button.treadmill_reconnect', 'Treadmill reconnect', 'unknown'),
+    entity('binary_sensor.room_presence', 'Room presence', 'on', { device_class: 'occupancy' }),
   ]);
 }
 
@@ -87,6 +125,8 @@ export function demoRegistry() {
 const DAY = 86_400_000;
 const STATS = {
   'sensor.steps_today': [9120, 4300, 10840, 7010, 5200, 8800, 6482],
+  'sensor.cat_1_weight': [10.2, 10.2, 10.3, 10.2, 10.1, 10.2, 10.3, 10.3, 10.2, 10.3, 10.4, 10.3, 10.3, 10.4, 10.3, 10.4, 10.4, 10.3, 10.4, 10.5, 10.4, 10.4, 10.3, 10.4, 10.5, 10.4, 10.4, 10.5, 10.4, 10.4],
+  'sensor.cat_2_weight': [9.3, 9.3, 9.2, 9.3, 9.2, 9.2, 9.1, 9.2, 9.1, 9.1, 9.1, 9, 9.1, 9, 9, 9, 9.1, 9, 9, 8.9, 9, 8.9, 9, 8.9, 8.9, 9, 8.9, 8.9, 8.9, 8.9],
   'sensor.energy_today': [14.2, 18.1, 11.9, 9.8, 16.4, 13.3, 12.4],
 };
 
@@ -152,7 +192,8 @@ export function createMockHass({ states = demoStates(), registry = demoRegistry(
     /** Changes a state as if Home Assistant reported it, and tells the cards. */
     set(id, state, attributes = {}) {
       const old = hass.states[id] ?? { entity_id: id, attributes: {} };
-      hass.states = { ...hass.states, [id]: { ...old, state: state ?? old.state, attributes: { ...old.attributes, ...attributes } } };
+      const changed = state !== undefined && state !== old.state ? { last_changed: new Date().toISOString() } : {};
+      hass.states = { ...hass.states, [id]: { ...old, ...changed, state: state ?? old.state, attributes: { ...old.attributes, ...attributes } } };
       for (const listener of hass.listeners) listener();
     },
   };
@@ -172,6 +213,9 @@ export function createMockHass({ states = demoStates(), registry = demoRegistry(
     else if (service === 'repeat_set') hass.set(id, undefined, { repeat: data.repeat });
     else if (service === 'select_source') hass.set(id, undefined, { source: data.source });
     else if (service === 'media_seek') hass.set(id, undefined, { media_position: data.seek_position, media_position_updated_at: new Date().toISOString() });
+    else if (service === 'set_value') hass.set(id, String(data.value));
+    else if (service === 'reset') hass.set(id, '0');
+    else if (service === 'press') hass.set(id, new Date().toISOString());
     else if (service === 'set_temperature') hass.set(id, undefined, { temperature: data.temperature });
   }
   return hass;
