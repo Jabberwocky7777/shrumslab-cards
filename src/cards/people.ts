@@ -71,7 +71,7 @@ export class PeopleCard extends ShrumCard<PeopleConfig> {
     return layout === 'list' ? 1 + people.length : layout === 'chips' ? 1 : 3;
   }
 
-  getGridOptions() { return { columns: this.config?.layout === 'list' ? 6 : 12, rows: 'auto', min_columns: 4 }; }
+  getGridOptions() { return { columns: this.config?.layout === 'list' ? 6 : 12, rows: 'auto', min_columns: 6 }; }
 
   static override styles = [tokens, avatarStyles, css`
     ha-card { padding: 14px; }

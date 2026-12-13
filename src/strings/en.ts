@@ -47,6 +47,7 @@ export const en = {
     no_people: 'Add a person in the card editor.',
     in_session: 'Active', disconnected: 'Disconnected', session_time: 'Time', distance: 'Distance', steps: 'Steps', target_speed: 'Target speed',
     slower: 'Slower', faster: 'Faster', start: 'Start', resume: 'Resume', reconnect: 'Reconnect', pick_status: 'Pick the status entity in the card editor.',
+    edit: 'Edit', edit_layout: 'Edit layout',
     open: 'Open', closed: 'Closed', battery: 'Battery', all_secure: 'All locked and closed', needs_attention: '{count} needs attention', need_attention: '{count} need attention',
     lock_all: 'Lock all', close_all: 'Close all', lock_all_question: 'Lock every lock that is open?', close_all_question: 'Close every door that is open?',
     move_lock: 'Lock', move_unlock: 'Unlock', move_open: 'Open', move_close: 'Close', move_question: '{move} {name}?', no_security: 'Add locks, doors or windows in the card editor.',

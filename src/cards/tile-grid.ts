@@ -1,24 +1,13 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { ShrumCard, firstEntities } from '../base/card-base.ts';
+import { entityIcon } from '../base/entity-icon.ts';
 import { gestures } from '../base/gestures.ts';
 import { tokens } from '../base/styles.ts';
-import { domainOf } from '../lib/actions.ts';
 import { isUnavailable } from '../lib/format.ts';
 import { allOffCalls, areaName, isOn, resolveTiles, type ResolvedTile } from '../lib/registry.ts';
-import { coverIcon, tileSubtitle } from '../lib/tile.ts';
+import { tileSubtitle } from '../lib/tile.ts';
 import type { Hass, TileGridConfig } from '../lib/types.ts';
 import { t } from '../strings/index.ts';
-
-const ICONS: Record<string, string> = {
-  light: 'mdi:lightbulb', switch: 'mdi:power-socket-us', fan: 'mdi:fan', lock: 'mdi:lock', cover: 'mdi:window-shutter', climate: 'mdi:thermostat',
-  media_player: 'mdi:speaker', scene: 'mdi:palette', script: 'mdi:script-text-play', input_boolean: 'mdi:toggle-switch', binary_sensor: 'mdi:checkbox-blank-circle-outline',
-  sensor: 'mdi:eye', button: 'mdi:gesture-tap-button', input_button: 'mdi:gesture-tap-button', automation: 'mdi:robot', vacuum: 'mdi:robot-vacuum', person: 'mdi:account', timer: 'mdi:timer-outline',
-};
-export const iconFor = (hass: Hass, id?: string): string => {
-  const entity = id ? hass.states[id] : undefined;
-  const own = entity?.attributes.icon ?? (entity && domainOf(id) === 'cover' ? coverIcon(entity) : undefined);
-  return own ?? ICONS[domainOf(id)] ?? 'mdi:chevron-right';
-};
 
 export class TileGridCard extends ShrumCard<TileGridConfig> {
   static override kind = 'tile-grid' as const;
@@ -57,7 +46,7 @@ export class TileGridCard extends ShrumCard<TileGridConfig> {
     const sub = away ? t('unavailable') : tileSubtitle(entity, hass, config.show_brightness !== false);
     return html`<button class="tile ${on ? 'on' : ''} ${away ? 'away' : ''} ${tile.style === 'outline' ? 'outline' : ''}"
       aria-pressed=${tile.entity ? String(on) : nothing} ${gestures({ entity: tile.entity, hass, actions: tile })}>
-      ${tile.entity || tile.icon ? html`<ha-icon icon=${tile.icon || iconFor(hass, tile.entity)}></ha-icon>` : nothing}
+      ${tile.entity || tile.icon ? entityIcon(hass, tile.entity, tile.icon) : nothing}
       <span class="text"><span class="name">${tile.label}</span>${sub ? html`<span class="sub ellipsis">${sub}</span>` : nothing}</span>
     </button>`;
   }
@@ -98,9 +87,9 @@ export class TileGridCard extends ShrumCard<TileGridConfig> {
     .group { margin: 12px 4px 8px; font-size: 13px; }
     .grid { display: grid; gap: 10px; }
     .tile { display: flex; align-items: center; gap: 10px; min-width: 0; height: 56px; padding: 0 12px; border-radius: var(--_button-radius); background: var(--_button); --mdc-icon-size: 22px; }
-    .tile ha-icon { flex: none; color: var(--_muted); }
+    .tile .icon { flex: none; color: var(--_muted); }
     .on { background: var(--_accent, var(--_light)); color: var(--_light-text); }
-    .on ha-icon { color: inherit; }
+    .on .icon { color: inherit; }
     .outline { background: none; border: 1px solid var(--_button); }
     .outline.on { background: none; color: var(--_accent, var(--_light)); border-color: currentColor; }
     .away { opacity: 0.5; }

@@ -1,6 +1,5 @@
 import type { CardConfig, Hass } from '../lib/types.ts';
-
-type CardElement = HTMLElement & Record<string, any>;
+import { nestedCard, type CardElement } from './nested-card.ts';
 
 /**
  * One card of `extra_cards`, in a shadow root and a `hui-card` of its own, as in a stack.
@@ -15,14 +14,7 @@ export class ExtraCard extends HTMLElement {
   /** @param make makes a bare card, for pages without Home Assistant's `hui-card` */
   load(config: CardConfig, make: (config: CardConfig) => CardElement): this {
     const root = this.shadowRoot ?? this.attachShadow({ mode: 'open' });
-    if (customElements.get('hui-card')) {
-      const row = document.createElement('hui-card') as CardElement;
-      row.hass = this._hass;
-      row.preview = this._preview;
-      row.config = config;
-      row.load?.();
-      this.card = row;
-    } else this.card = make(config);
+    this.card = nestedCard(config, this._hass, this._preview, make);
     root.appendChild(this.card);
     return this;
   }

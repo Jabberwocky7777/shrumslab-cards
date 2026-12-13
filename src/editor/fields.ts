@@ -64,8 +64,8 @@ export class ShrumFields extends LitElement {
   private helper = (schema: Obj) => fieldText(this.scope, schema.label ?? schema.name)[1];
 
   private form(fields: FormField[], data: Obj, changed: (value: Obj) => void) {
-    const schema = fields.map(({ name, selector, default: fallback, label }) =>
-      ({ name, selector, ...(label ? { label } : {}), ...(fallback === undefined ? {} : { default: fallback }) }));
+    const schema = fields.map(({ name, selector, default: fallback, label, context }) =>
+      ({ name, selector, ...(context ? { context } : {}), ...(label ? { label } : {}), ...(fallback === undefined ? {} : { default: fallback }) }));
     // the same array for the same fields: the pickers keep their state while the user types
     const key = JSON.stringify(schema);
     if (!this.schemas.has(key)) this.schemas.set(key, schema);

@@ -17,6 +17,7 @@ import { StatBarsCard } from './cards/stat-bars.ts';
 import { StatusBarCard } from './cards/status-bar.ts';
 import { TileGridCard } from './cards/tile-grid.ts';
 import { WorkoutCard } from './cards/workout.ts';
+import { suggestion } from './lib/suggest.ts';
 import type { CardKind } from './lib/validate.ts';
 import { en } from './strings/index.ts';
 
@@ -52,6 +53,7 @@ for (const [type, kind, element] of CARDS) {
   });
   customElements.define(type, element);
   const { name, description } = en.cards[kind];
-  window.customCards.push({ type, name, description, preview: true, documentationURL: `${REPO}#${kind}` });
+  window.customCards.push({ type, name, description, preview: true, documentationURL: `${REPO}#${kind}`,
+    getEntitySuggestion: (hass, entityId) => suggestion(type, kind, hass, entityId) });
 }
 if (added) console.info(`SHRUMSLAB-CARDS ${__CARD_VERSION__}`);

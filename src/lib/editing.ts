@@ -40,6 +40,8 @@ export interface FormField {
   name: string;
   selector: Obj;
   default?: unknown;
+  /** Other fields this one looks at. */
+  context?: Record<string, string>;
   required?: boolean;
   /** Which label to use, when it is not the one of `name`. */
   label?: string;

@@ -27,7 +27,7 @@ export class CameraSnapshotCard extends ShrumCard<CameraConfig> {
   }
 
   static getStubConfig(hass: Hass) {
-    const [entity] = firstEntities(hass, ['camera'], 1);
+    const [entity] = firstEntities(hass, ['camera', 'image'], 1);
     return { entity: entity ?? '' };
   }
 

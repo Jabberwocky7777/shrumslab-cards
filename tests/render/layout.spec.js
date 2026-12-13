@@ -136,6 +136,56 @@ test.describe('layout card', () => {
     expect(await page.locator('.extra').evaluate((e) => e.offsetHeight)).toBe(0);
   });
 
+  test('edit mode: a pencil on every card opens that card, and nothing covers the bar below', async ({ page }, info) => {
+    const config = {
+      type: 'custom:shrumslab-panel-layout', header: { type: 'custom:shrumslab-status-bar-card' },
+      columns: [{ cards: [{ type: 'custom:shrumslab-mini-tile-card', entity: 'script.dinner_time' }, { type: 'custom:shrumslab-attention-card', items: [] }] }, { cards: [box(80)] }],
+      extra_cards: [box(150), box(150)],
+    };
+    await page.evaluate((c) => {
+      window.__test.edits = [];
+      window.addEventListener('ll-edit-card', (e) => window.__test.edits.push(e.detail.path));
+      window.__test.enter = async (path) => {
+        const { hass } = window.__test;
+        const row = Object.assign(document.createElement('hui-card'), { config: c, hass, preview: Boolean(path) });
+        row.load();
+        const view = document.getElementById('view');
+        if (path) view.replaceChildren(Object.assign(document.createElement('hui-card-options'), { path }).wrap(row));
+        else view.replaceChildren(row);
+        window.__test.card = row.firstElementChild;
+        await window.__test.card.updateComplete;
+      };
+    }, config);
+    const edits = () => page.evaluate(() => window.__test.edits.splice(0));
+    const pencils = page.locator('shrumslab-panel-layout .edit');
+
+    await page.evaluate(() => window.__test.enter()); // just looking at the dashboard
+    await expect(page.locator('.inner hui-markdown-card')).toBeVisible();
+    await expect(pencils).toHaveCount(0);
+    await expect(page.locator('.edit-layout')).toHaveCount(0);
+    expect(await page.locator('.extra').evaluate((e) => e.offsetHeight)).toBe(0);
+
+    await page.evaluate(() => window.__test.enter(['views', 0, 'cards', 0]));
+    await expect(pencils).toHaveCount(6);
+    await page.screenshot({ path: info.outputPath('edit.png'), fullPage: true });
+    for (let i = 0; i < 6; i++) await pencils.nth(i).click();
+    const at = (...inside) => ['views', 0, 'cards', 0, ...inside];
+    expect(await edits()).toEqual([at('header'), at('columns', 0, 'cards', 0), at('columns', 0, 'cards', 1), at('columns', 1, 'cards', 0), at('extra_cards', 0), at('extra_cards', 1)]);
+    await page.getByRole('button', { name: 'Edit layout' }).click();
+    expect(await edits()).toEqual([at()]);
+    await expect(page.getByRole('button', { name: 'Edit Shrumslab Mini Tile' })).toHaveCount(1);
+    const [cards, bar] = await page.evaluate(() => [
+      window.__test.card.shadowRoot.querySelector('.extra').getBoundingClientRect().bottom,
+      document.querySelector('hui-card-options').shadowRoot.querySelector('.bar').getBoundingClientRect().top]);
+    expect(bar).toBeGreaterThanOrEqual(cards);
+    expect(await page.evaluate(() => window.__test.hass.calls.length)).toBe(0); // the cards underneath do not react
+
+    // Home Assistant before 2026.12 counts cards: there the whole layout opens
+    await page.evaluate(() => window.__test.enter([0, 0]));
+    await pencils.nth(1).click();
+    expect(await edits()).toEqual([[0, 0]]);
+  });
+
   test('changing one card keeps the elements of the others', async ({ page }) => {
     const kept = await page.evaluate(async () => {
       const config = (title) => ({ type: 'custom:shrumslab-panel-layout', columns: [{ cards: [{ type: 'custom:shrumslab-mini-tile-card', name: 'A' }, { type: 'custom:shrumslab-mini-tile-card', name: title }] }] });

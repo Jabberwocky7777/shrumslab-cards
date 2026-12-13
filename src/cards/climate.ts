@@ -3,7 +3,8 @@ import { ShrumCard, firstEntities } from '../base/card-base.ts';
 import { gestures } from '../base/gestures.ts';
 import { Pending } from '../base/pending.ts';
 import { tokens } from '../base/styles.ts';
-import { climateView, nudgeEnd, temperatureData, type ClimateView, type End } from '../lib/climate.ts';
+import { climateView, modeCall, nudgeEnd, temperatureData, type ClimateView, type End } from '../lib/climate.ts';
+import { domainOf } from '../lib/actions.ts';
 import { conditionEntities, matches } from '../lib/conditions.ts';
 import { formatNumber, nameOf, words } from '../lib/format.ts';
 import type { ClimateConfig, Hass, HassEntity, ThermostatConfig } from '../lib/types.ts';
@@ -20,7 +21,7 @@ export class ClimateCard extends ShrumCard<ClimateConfig> {
   private targets = new Map<string, Pending>();
 
   static getStubConfig(hass: Hass) {
-    return { thermostats: firstEntities(hass, ['climate'], 3).map((entity) => ({ entity })) };
+    return { thermostats: firstEntities(hass, ['climate', 'water_heater'], 3).map((entity) => ({ entity })) };
   }
 
   protected override entityIds(): string[] {
@@ -51,7 +52,7 @@ export class ClimateCard extends ShrumCard<ClimateConfig> {
     const id = entity.entity_id;
     this.target(id, end).set(nudgeEnd(entity, end, direction, this.now(entity)), () => {
       const latest = this.hass?.states[id] ?? entity;
-      void this.hass?.callService('climate', 'set_temperature', temperatureData(latest, end, this.now(latest)));
+      void this.hass?.callService(domainOf(id), 'set_temperature', temperatureData(latest, end, this.now(latest)));
     });
   }
 
@@ -66,7 +67,7 @@ export class ClimateCard extends ShrumCard<ClimateConfig> {
   private renderModes(hass: Hass, entity: HassEntity, name: string, view: ClimateView) {
     if (view.modes.length < 2) return nothing;
     return html`<div class="modes" role="group" aria-label="${name} ${t('mode')}">${view.modes.map((mode) => html`<button class="mode ${mode === entity.state ? 'on' : ''}" aria-pressed=${mode === entity.state}
-      @click=${() => { if (mode !== entity.state) void hass.callService('climate', 'set_hvac_mode', { entity_id: entity.entity_id, hvac_mode: mode }); }}>
+      @click=${() => { if (mode !== entity.state) void hass.callService(...modeCall(entity, mode)); }}>
       <ha-icon icon=${MODE_ICONS[mode] ?? 'mdi:thermostat'}></ha-icon><span>${hass.formatEntityState?.(entity, mode) ?? words(mode)}</span></button>`)}</div>`;
   }
 

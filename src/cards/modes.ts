@@ -1,5 +1,6 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { ShrumCard, firstEntities } from '../base/card-base.ts';
+import { entityIcon } from '../base/entity-icon.ts';
 import { gestures } from '../base/gestures.ts';
 import { tokens } from '../base/styles.ts';
 import { conditionEntities } from '../lib/conditions.ts';
@@ -7,7 +8,6 @@ import { nameOf } from '../lib/format.ts';
 import { isActive, modeActions } from '../lib/modes.ts';
 import type { Hass, ModeConfig, ModesConfig } from '../lib/types.ts';
 import { t } from '../strings/index.ts';
-import { iconFor } from './tile-grid.ts';
 
 export class ModesCard extends ShrumCard<ModesConfig> {
   static override kind = 'modes' as const;
@@ -25,9 +25,8 @@ export class ModesCard extends ShrumCard<ModesConfig> {
     const away = Boolean(mode.entity) && (!entity || entity.state === 'unavailable');
     const on = !away && isActive(hass, mode);
     const name = mode.name || (mode.entity ? nameOf(entity, mode.entity) : '');
-    const icon = mode.icon || (mode.entity ? iconFor(hass, mode.entity) : undefined);
     return html`<button class="pill ${on ? 'on' : ''} ${away ? 'away' : ''}" aria-pressed=${on} title=${away ? `${name}: ${t('unavailable')}` : name}
-      ${gestures({ entity: mode.entity, hass, actions: modeActions(mode) })}>${icon ? html`<ha-icon icon=${icon}></ha-icon>` : nothing}${name ? html`<span class="ellipsis">${name}</span>` : nothing}</button>`;
+      ${gestures({ entity: mode.entity, hass, actions: modeActions(mode) })}>${mode.icon || mode.entity ? entityIcon(hass, mode.entity, mode.icon) : nothing}${name ? html`<span class="ellipsis">${name}</span>` : nothing}</button>`;
   }
 
   protected override renderCard(hass: Hass, config: ModesConfig): TemplateResult {
@@ -55,9 +54,9 @@ export class ModesCard extends ShrumCard<ModesConfig> {
     .grid { display: grid; }
     .pill { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; max-width: 100%; height: 48px; padding: 0 16px; border-radius: 99px; background: var(--_card); font-size: 14px; font-weight: 500; --mdc-icon-size: 20px; }
     .row .pill { flex: 1 0 auto; }
-    .pill ha-icon { flex: none; color: var(--_muted); }
+    .pill .icon { flex: none; color: var(--_muted); }
     .on { background: var(--_accent, var(--_music)); color: var(--_on-accent); }
-    .on ha-icon { color: inherit; }
+    .on .icon { color: inherit; }
     .away { opacity: 0.5; }
     .compact .pill { height: 34px; padding: 0 12px; gap: 6px; background: var(--_button); color: var(--_muted); --mdc-icon-size: 18px; }
     .compact .on { background: var(--_accent, var(--_music)); color: var(--_on-accent); }

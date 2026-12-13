@@ -141,12 +141,9 @@ export interface CardClass { getStubConfig(hass: Hass): Record<string, unknown> 
 
 /** The first entities of a domain in the user's own install, for the picker preview. */
 export function firstEntities(hass: Hass | undefined, domains: string[], count: number, ok: (id: string) => boolean = () => true): string[] {
-  const found: string[] = [];
-  for (const domain of domains) {
-    for (const id of Object.keys(hass?.states ?? {})) {
-      if (found.length >= count) return found;
-      if (id.startsWith(`${domain}.`) && !hass?.entities?.[id]?.hidden && ok(id)) found.push(id);
-    }
-  }
-  return found;
+  const all = Object.keys(hass?.states ?? {}).filter((id) => !hass?.entities?.[id]?.hidden);
+  const found = domains.flatMap((domain) => all.filter((id) => id.startsWith(`${domain}.`) && ok(id)));
+  // one that answers makes a better first impression
+  const away = (id: string) => hass!.states[id]?.state === 'unavailable';
+  return [...found.filter((id) => !away(id)), ...found.filter(away)].slice(0, count);
 }

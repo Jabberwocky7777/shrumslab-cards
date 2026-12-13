@@ -16,8 +16,16 @@
 - **Climate**: thermostats in rows, with one or two targets, modes and a fan button.
 - **Camera Snapshot**: a still picture that refreshes only while you can see it.
 
+- The card picker suggests fitting cards when you pick an entity.
+- **Climate** takes water heaters, **Camera Snapshot** takes image entities, and **Battery** takes entities with a battery level in
+  their attributes. The README lists which entities work with which card.
+- New cards start with entities that are available, and icon pickers show the icon of the chosen entity.
+
 ### Changed
 
+- **Panel Layout**: in edit mode every card in it has a pencil that opens its own editor, and *Edit layout* opens the layout.
+  Pop-ups no longer cover the *Edit* bar of Home Assistant. Visibility conditions of the cards in it work.
+- Icons: an entity without one of its own gets the icon Home Assistant shows for its kind and state.
 - **Panel Layout**: a Bubble Card pop-up placed directly in `extra_cards` no longer hides the whole layout. Pop-ups that were
   wrapped in a `vertical-stack` for this keep working.
 - **Now Playing**: optional buttons for Music Assistant players: add to favourites, the queue, and search. A crossfade
