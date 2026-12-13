@@ -15,10 +15,11 @@ export const tablet = {
     {
       weight: 1.25,
       cards: [{
-        type: 'custom:shrumslab-now-playing-card', entity: 'media_player.living_room_speaker', speaker_name: 'Living Room', show_up_next: true,
+        type: 'custom:shrumslab-now-playing-card', entity: 'media_player.music_room', speaker_name: 'Living Room', show_up_next: true,
+        show_favorite: true, show_queue: true, show_search: true, show_crossfade: true,
         buttons: [
           { name: 'Playlists', icon: 'mdi:playlist-music', tap_action: { action: 'navigate', navigation_path: '#playlists' } },
-          { name: 'Stop', icon: 'mdi:stop', tap_action: { action: 'perform-action', perform_action: 'media_player.media_stop', target: { entity_id: 'media_player.living_room_speaker' } } },
+          { name: 'Stop', icon: 'mdi:stop', tap_action: { action: 'perform-action', perform_action: 'media_player.media_stop', target: { entity_id: 'media_player.music_room' } } },
         ],
       }],
     },
@@ -30,9 +31,9 @@ export const tablet = {
           { entity: 'sensor.offline_devices', when: { state_not: ['None', 'unknown', 'unavailable'] }, text: '{state}', severity: 'info' },
           { entity: 'lock.front_door', when: { state: 'unlocked' }, text: 'The front door is unlocked', severity: 'alert' },
         ] },
-        { type: 'custom:shrumslab-tile-grid-card', title: 'Lights', columns: 2, tiles: [
+        { type: 'custom:shrumslab-tile-grid-card', title: 'Living Room', columns: 2, tiles: [
           { entity: 'light.living_room_ceiling', name: 'Ceiling' }, { entity: 'light.living_room_lamp', name: 'Lamp' },
-          { entity: 'light.kitchen' }, { name: 'All lights ›', style: 'outline', tap_action: { action: 'navigate', navigation_path: '#all-lights' } },
+          { entity: 'fan.ceiling', name: 'Fan' }, { name: 'All lights ›', style: 'outline', tap_action: { action: 'navigate', navigation_path: '#all-lights' } },
         ] },
         { type: 'custom:shrumslab-stat-bars-card', entity: 'sensor.steps_today', name: 'Steps', goal: 8000, secondary_entity: 'sensor.steps_week' },
       ],

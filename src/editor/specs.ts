@@ -82,6 +82,11 @@ export const SPECS: Record<CardKind, Field[]> = {
     { name: 'volume_entity', selector: entity('media_player') },
     { name: 'show_source', selector: bool, default: false },
     { name: 'show_up_next', selector: bool, default: false },
+    { name: 'show_favorite', selector: bool, default: false },
+    { name: 'show_queue', selector: bool, default: false },
+    { name: 'show_search', selector: bool, default: false },
+    { name: 'show_crossfade', selector: bool, default: false },
+    { fields: (d) => (d.show_crossfade ? [{ name: 'crossfade_entity', selector: entity('switch', 'input_boolean') }] : []) },
     { list: 'buttons', scope: 'button', max: 4, blank: () => ({ name: 'Button', icon: 'mdi:star' }), item: [
       { name: 'name', selector: text }, { name: 'icon', selector: icon }, ACTIONS,
     ] },

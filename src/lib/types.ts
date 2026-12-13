@@ -16,9 +16,11 @@ export interface EntityEntry {
   labels?: string[];
   hidden?: boolean;
   entity_category?: string;
+  platform?: string;
+  translation_key?: string;
 }
 
-export interface DeviceEntry { id: string; area_id?: string | null; labels?: string[]; disabled_by?: string | null }
+export interface DeviceEntry { id: string; area_id?: string | null; labels?: string[]; disabled_by?: string | null; primary_config_entry?: string | null }
 export interface AreaEntry { area_id: string; name: string; floor_id?: string | null }
 export interface FloorEntry { floor_id: string; name: string; level?: number | null }
 
@@ -31,7 +33,8 @@ export interface Hass {
   language?: string;
   locale?: { language: string; number_format?: string; time_format?: string; time_zone?: string };
   config?: { time_zone?: string; unit_system?: Record<string, string> };
-  callService(domain: string, service: string, data?: object, target?: object): Promise<unknown>;
+  services?: Record<string, Record<string, { fields?: Record<string, any> }>>;
+  callService(domain: string, service: string, data?: object, target?: object, notifyOnError?: boolean, returnResponse?: boolean): Promise<unknown>;
   callWS<T>(message: object): Promise<T>;
   hassUrl?(path: string): string;
   formatEntityState?(entity: HassEntity, state?: string): string;
@@ -86,6 +89,11 @@ export interface NowPlayingConfig extends BaseConfig {
   art_size?: number;
   show_source?: boolean;
   show_up_next?: boolean;
+  show_favorite?: boolean;
+  show_crossfade?: boolean;
+  crossfade_entity?: string;
+  show_queue?: boolean;
+  show_search?: boolean;
   buttons?: ({ name?: string; icon?: string } & Actions)[];
 }
 

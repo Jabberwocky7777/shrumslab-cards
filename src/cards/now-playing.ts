@@ -7,9 +7,11 @@ import '../base/slider.ts';
 import { tokens } from '../base/styles.ts';
 import { isUnavailable, nameOf } from '../lib/format.ts';
 import { FEATURE, artPath, clamp, formatTime, nextRepeat, playPauseService, progressAt, supports, upNext } from '../lib/media.ts';
+import { crossfadeSwitch, favoriteButton, hasService, isFavorite, isMusicAssistant, musicTools, trackKey } from '../lib/music-assistant.ts';
 import { throttle } from '../lib/throttle.ts';
 import type { Hass, HassEntity, NowPlayingConfig } from '../lib/types.ts';
 import { t } from '../strings/index.ts';
+import './music-panel.ts';
 
 const VOLUME_MS = 200;
 const OPTIMISTIC_MS = 3000;
@@ -24,12 +26,16 @@ export class NowPlayingCard extends ShrumCard<NowPlayingConfig> {
     list: { state: true },
     volume: { state: true },
     seeking: { state: true },
+    panel: { state: true },
+    favorite: { state: true },
   };
 
   declare private badArt?: string; // a picture that failed to load
   declare private list?: 'source' | 'sound_mode';
   declare private volume?: number; // what the user just set, until the player reports it
   declare private seeking?: number;
+  declare private panel?: 'queue' | 'search';
+  declare private favorite?: { track: string; on: boolean };
   private ticker?: ReturnType<typeof setInterval>;
   private volumeTimer?: ReturnType<typeof setTimeout>;
   private seekTimer?: ReturnType<typeof setTimeout>;
@@ -44,7 +50,30 @@ export class NowPlayingCard extends ShrumCard<NowPlayingConfig> {
   }
 
   protected override entityIds(): string[] {
-    return [this.config?.entity, this.config?.volume_entity].filter(Boolean) as string[];
+    const { hass, config } = this;
+    const crossfade = hass && config?.show_crossfade ? crossfadeSwitch(hass, config.entity, config.crossfade_entity) ?? config.crossfade_entity : undefined;
+    return [config?.entity, config?.volume_entity, crossfade].filter(Boolean) as string[];
+  }
+
+  protected override watched(hass: Hass): unknown[] { return [hass.entities, hass.services]; }
+
+  /** Asks once per song whether it is a favourite already, if this Music Assistant can tell. */
+  private async checkFavorite(hass: Hass, entity: string): Promise<void> {
+    const track = trackKey(hass, entity);
+    if (!track || this.favorite?.track === track || !isMusicAssistant(hass, entity)) return;
+    this.favorite = { track, on: false };
+    if (!hasService(hass, 'music_assistant', 'get_queue')) return;
+    try {
+      const on = await isFavorite(hass, entity);
+      if (on && this.favorite?.track === track) this.favorite = { track, on };
+    } catch { /* nothing in the queue */ }
+  }
+
+  private addFavorite(hass: Hass, button: string) {
+    const track = trackKey(hass, this.config?.entity);
+    if (!track) return;
+    this.favorite = { track, on: true };
+    Promise.resolve(hass.callService('button', 'press', { entity_id: button })).catch(() => { this.favorite = { track, on: false }; });
   }
 
   private get player(): HassEntity | undefined { return this.hass?.states[this.config?.entity ?? '']; }
@@ -75,6 +104,7 @@ export class NowPlayingCard extends ShrumCard<NowPlayingConfig> {
     this.sendVolume.flush();
     clearTimeout(this.volumeTimer);
     clearTimeout(this.seekTimer);
+    this.panel = undefined;
     this.settle();
   }
 
@@ -83,6 +113,7 @@ export class NowPlayingCard extends ShrumCard<NowPlayingConfig> {
     const running = this.isConnected && this.player?.state === 'playing' && Boolean(progressAt(this.player, Date.now()));
     if (running && !this.ticker) this.ticker = setInterval(() => this.tick(), 1000);
     if (!running) this.stopTicker();
+    if (this.hass && this.config?.show_favorite && this.config.entity) void this.checkFavorite(this.hass, this.config.entity);
   }
 
   private stopTicker() {
@@ -126,7 +157,7 @@ export class NowPlayingCard extends ShrumCard<NowPlayingConfig> {
     const player = this.player;
     const away = isUnavailable(player);
     const compact = config.layout === 'compact';
-    return html`<ha-card class=${compact ? 'compact' : 'full'}>
+    return html`<ha-card class="${compact ? 'compact' : 'full'} ${this.panel ? 'open-panel' : ''}">
       ${compact ? this.renderCompact(hass, config, player, away) : this.renderFull(hass, config, player, away)}
     </ha-card>`;
   }
@@ -189,12 +220,37 @@ export class NowPlayingCard extends ShrumCard<NowPlayingConfig> {
           ${sub ? html`<div class="sub ellipsis">${sub}</div>` : nothing}
           ${next ? html`<div class="next ellipsis">${t('up_next')}: ${next}</div>` : nothing}
           ${config.show_source && !away ? this.renderSources(player!) : nothing}
+          ${away ? nothing : this.renderTools(hass, config)}
         </div>
       </div>
       ${this.list && config.show_source && !away ? this.renderList(player!) : nothing}
       ${away ? nothing : html`${this.renderProgress(player!)}${this.renderTransport(player!)}`}
       ${this.renderVolume(hass)}
-      ${this.renderButtons(hass, config)}`;
+      ${this.renderButtons(hass, config)}
+      ${this.panel && !away ? html`<shrumslab-music-panel .hass=${hass} .entity=${config.entity!} .mode=${this.panel} .track=${trackKey(hass, config.entity)}
+        @close=${() => { this.panel = undefined; }}></shrumslab-music-panel>` : nothing}`;
+  }
+
+  /** Heart, crossfade, queue and search: each only when this player has it. */
+  private renderTools(hass: Hass, config: NowPlayingConfig) {
+    const { entity } = config;
+    const button = config.show_favorite ? favoriteButton(hass, entity) : undefined;
+    const crossfade = config.show_crossfade ? crossfadeSwitch(hass, entity, config.crossfade_entity) : undefined;
+    const tools = config.show_queue || config.show_search ? musicTools(hass, entity) : undefined;
+    const queue = config.show_queue && tools?.queue;
+    const search = config.show_search && tools?.search;
+    if (!button && !crossfade && !queue && !search) return nothing;
+    const track = trackKey(hass, entity);
+    const liked = Boolean(this.favorite?.on && this.favorite.track === track);
+    const fading = crossfade ? hass.states[crossfade]?.state === 'on' : false;
+    return html`<div class="tools">
+      ${button ? html`<button class="icon small tool ${liked ? 'on' : ''}" ?disabled=${!track} aria-pressed=${liked} aria-label=${t(liked ? 'is_favorite' : 'favorite')} title=${t(liked ? 'is_favorite' : 'favorite')}
+        @click=${() => { if (!liked) this.addFavorite(hass, button); }}><ha-icon icon=${liked ? 'mdi:heart' : 'mdi:heart-outline'}></ha-icon></button>` : nothing}
+      ${crossfade ? html`<button class="icon small tool ${fading ? 'on' : ''}" aria-pressed=${fading} aria-label=${t('crossfade')} title=${t('crossfade')}
+        ${gestures({ entity: crossfade, hass })}><ha-icon icon="mdi:transition"></ha-icon></button>` : nothing}
+      ${queue ? this.iconButton('mdi:playlist-music', 'queue', () => { this.panel = 'queue'; }, 'small tool') : nothing}
+      ${search ? this.iconButton('mdi:magnify', 'search', () => { this.panel = 'search'; }, 'small tool') : nothing}
+    </div>`;
   }
 
   private renderProgress(player: HassEntity) {
@@ -300,6 +356,9 @@ export class NowPlayingCard extends ShrumCard<NowPlayingConfig> {
     .sources { display: flex; flex-wrap: wrap; gap: 8px; }
     .source { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 44px; padding: 0 14px; border-radius: var(--_button-radius); background: var(--_button); font-size: 13px; --mdc-icon-size: 18px; }
     .source.on { color: var(--_a); }
+    .tools { display: flex; flex-wrap: wrap; gap: 5px; }
+    /* room for the queue and the search, over a card that shows little */
+    .open-panel { position: relative; min-height: 340px; }
     .options { display: flex; flex-wrap: wrap; gap: 8px; max-height: 156px; overflow-y: auto; margin-top: 12px; }
     .options button { min-height: 44px; padding: 0 14px; border-radius: var(--_button-radius); background: var(--_button); }
     .options .on { background: var(--_a); color: var(--_on-accent); }

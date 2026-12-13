@@ -62,6 +62,7 @@ const CHECKS: Record<string, (c: Obj) => void> = {
   'now-playing': (c) => {
     entity('entity', c.entity);
     entity('volume_entity', c.volume_entity);
+    entity('crossfade_entity', c.crossfade_entity);
     oneOf('layout', c.layout, ['full', 'compact']);
     number('art_size', c.art_size, 48, 600);
     list('buttons', c.buttons, row);

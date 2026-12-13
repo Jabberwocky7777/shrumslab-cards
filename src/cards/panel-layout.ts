@@ -4,6 +4,7 @@ import type { CardConfig, Hass, PanelLayoutConfig } from '../lib/types.ts';
 import { validate } from '../lib/validate.ts';
 import { tokens } from '../base/styles.ts';
 import { t } from '../strings/index.ts';
+import { ExtraCard } from './extra-card.ts';
 
 type CardElement = HTMLElement & Record<string, any>;
 
@@ -78,18 +79,29 @@ export class PanelLayoutCard extends LitElement {
     this.helpers = this.helpers ?? await window.loadCardHelpers?.();
     if (build !== this.build || !this.config || !this.helpers) return;
     const kept = new Map<string, CardElement[]>();
+    const keptExtra = new Map<string, CardElement[]>();
     if (old) {
       for (const card of this.cards()) {
+        const pool = card instanceof ExtraCard ? keptExtra : kept;
         const key = JSON.stringify(card.__shrumConfig);
-        kept.set(key, [...(kept.get(key) ?? []), card]);
+        pool.set(key, [...(pool.get(key) ?? []), card]);
       }
     }
     const make = (config: CardConfig) => kept.get(JSON.stringify(config))?.shift() ?? this.createCard(config);
     const { header, columns = [], extra_cards: extra = [] } = this.config;
     this.header = header ? make(header) : undefined;
     this.columns = columns.map((column) => (column.cards ?? []).map(make));
-    this.extra = extra.map(make);
+    // a pop-up with the same config as a card in a column is still another element
+    this.extra = extra.map((config) => keptExtra.get(JSON.stringify(config))?.shift() ?? this.createExtra(config));
     this.hass = this._hass;
+  }
+
+  private createExtra(config: CardConfig): CardElement {
+    const extra = document.createElement('shrumslab-extra-card') as ExtraCard & CardElement;
+    extra.__shrumConfig = config;
+    extra.hass = this._hass;
+    extra.preview = this.preview;
+    return extra.load(config, (c) => this.helpers!.createCardElement(c));
   }
 
   private createCard(config: CardConfig): CardElement {
@@ -104,7 +116,6 @@ export class PanelLayoutCard extends LitElement {
       const swap = (c: CardElement) => (c === card ? fresh : c);
       if (this.header === card) this.header = fresh;
       this.columns = this.columns.map((column) => column.map(swap));
-      this.extra = this.extra.map(swap);
     }, { once: true });
     return card;
   }

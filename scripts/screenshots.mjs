@@ -8,7 +8,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const OUT = 'docs/images';
 
 const EDITORS = {
-  'now-playing-card': { entity: 'media_player.living_room_speaker', speaker_name: 'Living Room', show_up_next: true },
+  'now-playing-card': { entity: 'media_player.music_room', speaker_name: 'Living Room', show_up_next: true, show_queue: true, show_search: true },
   'stat-bars-card': { entity: 'sensor.steps_today', name: 'Steps', goal: 8000, secondary_entity: 'sensor.steps_week' },
   'tile-grid-card': { title: 'Lights', tiles: [{ entity: 'light.living_room_lamp', name: 'Lamp' }, { entity: 'light.kitchen' }] },
   'status-bar-card': { weather: 'weather.home', chips: [{ entity: 'lock.front_door', icon: 'mdi:lock', text: '{name} {state}', warn_when: { state: 'unlocked' } }] },
