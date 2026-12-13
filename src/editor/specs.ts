@@ -2,6 +2,7 @@
 // has a label and a helper text and that edits round-trip.
 import { actionFields, askedActionFields, colorFields, confirmationFields, setKey, valueField, type FormField } from '../lib/editing.ts';
 import type { CardKind } from '../lib/validate.ts';
+import { FEED_FIELDS } from '../lib/feed.ts';
 import { en } from '../strings/en.ts';
 
 type Obj = Record<string, any>;
@@ -13,10 +14,16 @@ export type Field =
   | { list: string; scope: string; item: Field[]; blank: () => Obj; max?: number }
   /** A condition (`show_when`...). */
   | { condition: string }
-  /** A closed group; with `nest` its fields live in a sub-object of the config. */
-  | { group: string; nest?: string; content: Field[] }
+  /** A closed group; with `nest` its fields live in a sub-object of the config, with texts of their own `scope`. */
+  | { group: string; nest?: string; scope?: string; content: Field[] }
+  /** Fields that only matter for some configs. */
+  | { only: (data: Obj) => boolean; content: Field[] }
   /** The cards of the layout card. */
   | { cards: true };
+
+/** The fields that matter for this config. */
+export const fieldsFor = (fields: Field[], data: Obj): Exclude<Field, { only: unknown }>[] =>
+  fields.flatMap((f) => ('only' in f ? (f.only(data) ? fieldsFor(f.content, data) : []) : [f]));
 
 const text = { text: {} };
 const bool = { boolean: {} };
@@ -65,13 +72,33 @@ export const CONDITION_FIELDS: Field[] = [
 
 export const COLUMN_FIELDS: Field[] = [{ name: 'weight', selector: number(0.5, 10, 0.1), default: 1 }];
 
-const CHIPS: Field = { list: 'chips', scope: 'chip', blank: () => ({}), item: [
+const CHIP: Field[] = [
   { name: 'entity', selector: entity() }, { name: 'name', selector: text }, { name: 'text', selector: text }, iconOf(),
   { condition: 'show_when' }, { condition: 'warn_when' }, { condition: 'highlight_when' }, ACTIONS,
-] };
+];
+const CHIPS: Field = { list: 'chips', scope: 'chip', blank: () => ({}), item: CHIP };
 const timeFormat: FormField = { name: 'time_format', selector: select('time_format'), ...asText('time_format') };
 /** One action each, without hold and double tap. */
 const runs = (...keys: string[]): Field[] => keys.map((key) => ({ fields: actionFields(key) }));
+
+/** The alert feed. @param lists for cards that list the alerts, with buttons */
+const feed = (lists: boolean): Field => ({ group: 'feed', nest: 'feed', scope: 'feed', content: [
+  { name: 'entity', selector: entity() },
+  { name: 'attribute', selector: text, default: 'alerts' },
+  ...(lists ? [...runs('acknowledge_action'), { name: 'show_acknowledged', selector: select('show_acknowledged'), default: 'dim' }] : []),
+  { group: 'fields', nest: 'fields', scope: 'feed_fields', content: Object.entries(FEED_FIELDS).map(([name, usual]) => ({ name, selector: text, default: usual })) },
+] });
+const isFeed = (d: Obj) => d.type === 'feed';
+const STATUS_CHIPS: Field = { list: 'chips', scope: 'chip', blank: () => ({}), item: [
+  { name: 'type', selector: select('chip_type'), default: 'entity' },
+  { only: (d) => !isFeed(d), content: CHIP },
+  { only: isFeed, content: [
+    feed(true),
+    { group: 'empty', nest: 'empty', scope: 'empty', content: [{ name: 'text', selector: text }, { name: 'icon', selector: icon }] },
+    { name: 'auto_close_seconds', selector: number(5, 3600, 5, 's'), default: 30 },
+    { group: 'feed_tap', scope: 'feed_tap', content: runs('tap_action') },
+  ] },
+] };
 
 /** Where entities are. */
 const PLACES: Field[] = [
@@ -155,7 +182,7 @@ export const SPECS: Record<CardKind, Field[]> = {
     { name: 'show_date', selector: bool, default: true },
     { name: 'weather', selector: entity('weather', 'sensor') },
     { name: 'weather_text', selector: text },
-    CHIPS,
+    STATUS_CHIPS,
     look(MUSIC),
   ],
   'mini-tile': [
@@ -176,9 +203,26 @@ export const SPECS: Record<CardKind, Field[]> = {
       { name: 'entity', selector: entity() }, { condition: 'when' }, { name: 'text', selector: text },
       { name: 'severity', selector: select('severity'), default: 'warn' }, iconOf(), ACTIONS,
     ] },
+    feed(true),
+    { only: (d) => Boolean(d.feed), content: [{ group: 'severity_priority', nest: 'severity_priority', scope: 'severity_priority', content: [
+      { name: 'alert', selector: number(-1e6, 1e6), default: 300 }, { name: 'warn', selector: number(-1e6, 1e6), default: 200 }, { name: 'info', selector: number(-1e6, 1e6), default: 100 },
+    ] }] },
     { name: 'show_when_empty', selector: bool, default: false },
     { name: 'empty_text', selector: text },
     look(STAT),
+  ],
+  legend: [
+    { name: 'title', selector: text },
+    { list: 'entries', scope: 'entry', blank: () => ({ color: [255, 0, 0], name: '' }), item: [
+      { fields: (d) => [{ name: 'color', selector: typeof d.color === 'string' ? text : { color_rgb: {} } }] },
+      { name: 'name', selector: text }, { name: 'meaning', selector: text }, { name: 'effect', selector: text },
+    ] },
+    feed(false),
+    { only: (d) => Boolean(d.feed), content: [{ name: 'legend_attribute', selector: text, default: 'legend' }] },
+    { name: 'layout', selector: select('legend_layout'), default: 'list' },
+    { fields: (d) => (d.layout === 'grid' ? [{ name: 'columns', selector: number(1, 12), default: 2 }] : []) },
+    { name: 'compact', selector: bool, default: false },
+    look(MUSIC),
   ],
   'panel-layout': [
     { cards: true },
@@ -268,6 +312,8 @@ export const SPECS: Record<CardKind, Field[]> = {
     { name: 'show_date', selector: bool, default: true },
     { name: 'media_player', selector: entity('media_player') },
     CHIPS,
+    feed(false),
+    { only: (d) => Boolean(d.feed), content: [{ name: 'edge', selector: select('edge'), default: 'top' }] },
     { condition: 'sleep_when' }, { condition: 'wake_when' }, { condition: 'pause_when' },
     { name: 'pause_on_popup', selector: bool, default: false },
     ...runs('on_sleep_action', 'on_wake_action'),

@@ -1,9 +1,11 @@
 import { css, html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit';
 import { ShrumCard, firstEntities } from '../base/card-base.ts';
 import { chipEntities, chipStyles, renderChip } from '../base/chips.ts';
+import { itemColor } from '../base/item-color.ts';
 import { tokens } from '../base/styles.ts';
 import { resolveAction, runAction } from '../lib/actions.ts';
 import { conditionEntities, matches } from '../lib/conditions.ts';
+import { isActive, readFeed } from '../lib/feed.ts';
 import { clockParts, clockZone, formatDate, uses12Hour } from '../lib/format.ts';
 import { artPath, clamp } from '../lib/media.ts';
 import { Sleep, shiftAt } from '../lib/sleep.ts';
@@ -44,7 +46,7 @@ export class ScreensaverCard extends ShrumCard<ScreensaverConfig> {
 
   protected override entityIds(): string[] {
     const c = this.config;
-    return [...(c?.media_player ? [c.media_player] : []), ...chipEntities(c?.chips), ...[c?.sleep_when, c?.wake_when, c?.pause_when].flatMap(conditionEntities)];
+    return [...(c?.feed?.entity ? [c.feed.entity] : []), ...(c?.media_player ? [c.media_player] : []), ...chipEntities(c?.chips), ...[c?.sleep_when, c?.wake_when, c?.pause_when].flatMap(conditionEntities)];
   }
 
   override connectedCallback(): void {
@@ -193,12 +195,16 @@ export class ScreensaverCard extends ShrumCard<ScreensaverConfig> {
     const now = new Date();
     const zone = clockZone(hass);
     const { time, ampm } = clockParts(now, uses12Hour(config.time_format, hass), zone);
+    const [alert, ...others] = readFeed(hass, config.feed, (...args) => this.log(...args)).filter(isActive);
+    const edge = config.edge ?? 'top';
     const [x, y] = this.shiftMs ? shiftAt(now.getTime(), this.shiftMs) : [0, 0];
-    return html`<div class="cover ${this.asleep ? '' : 'leaving'}" role="dialog" aria-label=${t('screensaver')}>
+    return html`<div class="cover ${this.asleep ? '' : 'leaving'}" role="dialog" aria-label=${t('screensaver')} ${itemColor(alert?.color)}>
       <div class="back" style="opacity: ${clamp(Number(config.dim ?? 0.94), 0, 1)}"></div>
+      ${alert && edge !== 'none' ? html`<div class="edge ${edge}"></div>` : nothing}
       <div class="content" style="transform: translate(${x}px, ${y}px)">
         <div class="time">${time}${ampm ? html`<small>${ampm}</small>` : nothing}</div>
         ${config.show_date !== false ? html`<div class="date">${formatDate(now, hass, zone)}</div>` : nothing}
+        ${alert ? html`<div class="now"><span class="dot"></span><span class="ellipsis">${alert.label}</span>${others.length ? html`<span class="more">+${others.length}</span>` : nothing}</div>` : nothing}
         ${this.renderMedia(hass, config)}
         ${config.chips?.length ? html`<div class="chips">${config.chips.map((chip) => renderChip(hass, chip, true))}</div>` : nothing}
       </div></div>`;
@@ -218,6 +224,11 @@ export class ScreensaverCard extends ShrumCard<ScreensaverConfig> {
     .time { font-size: 130px; font-size: min(28vw, 150px); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .time small { margin-left: 12px; font-size: 0.25em; font-weight: 500; opacity: 0.7; }
     .date { margin-top: 10px; font-size: 24px; opacity: 0.8; }
+    .edge { position: absolute; top: 0; right: 0; left: 0; border-top: 4px solid var(--item, var(--_warning)); }
+    .edge.all { bottom: 0; border: 4px solid var(--item, var(--_warning)); }
+    .now { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 20px; font-size: 20px; font-weight: 600; }
+    .dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--item, var(--_warning)); }
+    .now .more { opacity: 0.7; }
     .media { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 30px; text-align: left; }
     .media img { flex: none; width: 84px; height: 84px; border-radius: 12px; object-fit: cover; }
     .text { min-width: 0; }

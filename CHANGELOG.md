@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+### Added
+
+- **Alert feed**: cards can show a list of alerts that one entity keeps in an attribute, each in its own colour. A new alert in Home
+  Assistant needs no change of the dashboard. The README has the format, and an example of the sensor and the script.
+- **Attention**: `feed` shows those alerts with *Go to* and *Acknowledge*, alone or between the card's own items.
+- **Status Bar**: a chip of the type `feed` with the most important alert. A tap opens all of them in a pop-up.
+- **Legend**: a new card with what each colour means, and which ones are on now.
+- **Screensaver**: `feed` adds a coloured edge and a line with the most important alert.
+
 ## 0.2.0
 
 ### Added

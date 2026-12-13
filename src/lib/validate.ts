@@ -65,8 +65,23 @@ const include = (c: Obj) => {
   if (!absent(c.include) && !isObject(c.include)) throw new ConfigError('include must hold area, floor, label, domain or integration');
   if (!absent(c.exclude) && !Array.isArray(c.exclude)) throw new ConfigError('exclude must be a list of entities');
 };
-const chips = (value: unknown) => list('chips', value, (chip, where) => {
+const feed = (where: string, value: unknown) => {
+  if (absent(value)) return;
+  if (!isObject(value)) throw new ConfigError(`${where} must hold an entity, such as { entity: sensor.house_alerts }`);
+  entity(`${where} entity`, value.entity);
+  if (!absent(value.attribute) && typeof value.attribute !== 'string') throw new ConfigError(`${where} attribute must be the name of an attribute`);
+  if (!absent(value.fields) && (!isObject(value.fields) || Object.values(value.fields).some((v) => !absent(v) && typeof v !== 'string'))) {
+    throw new ConfigError(`${where} fields must hold names, such as { label: title }`);
+  }
+  action(`${where} acknowledge_action`, value.acknowledge_action);
+  oneOf(`${where} show_acknowledged`, value.show_acknowledged, ['dim', 'hide', 'show']);
+};
+const chips = (value: unknown, types: string[]) => list('chips', value, (chip, where) => {
   row(chip, where);
+  oneOf(`${where} type`, chip.type, types);
+  feed(`${where} feed`, chip.feed);
+  if (!absent(chip.empty) && !isObject(chip.empty)) throw new ConfigError(`${where} empty must hold a text or an icon`);
+  number(`${where} auto_close_seconds`, chip.auto_close_seconds, 5, 3600);
   for (const key of ['show_when', 'warn_when', 'highlight_when']) condition(`${where} ${key}`, chip[key]);
 });
 
@@ -96,7 +111,7 @@ const CHECKS: Record<CardKind, (c: Obj) => void> = {
   'status-bar': (c) => {
     oneOf('time_format', c.time_format, ['12', '24']);
     entity('weather', c.weather);
-    chips(c.chips);
+    chips(c.chips, ['entity', 'feed']);
   },
   'mini-tile': (c) => {
     entity('entity', c.entity);
@@ -109,6 +124,10 @@ const CHECKS: Record<CardKind, (c: Obj) => void> = {
       condition(`${where} when`, item.when);
       oneOf(`${where} severity`, item.severity, ['info', 'warn', 'alert']);
     });
+    feed('feed', c.feed);
+    if (absent(c.severity_priority)) return;
+    if (!isObject(c.severity_priority)) throw new ConfigError('severity_priority must hold numbers for alert, warn and info');
+    for (const key of ['alert', 'warn', 'info']) number(`severity_priority ${key}`, c.severity_priority[key], -1e9, 1e9);
   },
   'panel-layout': (c) => {
     if (!absent(c.header)) card(c.header, 'header');
@@ -179,6 +198,13 @@ const CHECKS: Record<CardKind, (c: Obj) => void> = {
     oneOf('layout', c.layout, ['row', 'wrap', 'grid']);
     number('columns', c.columns, 1, 12);
   },
+  legend: (c) => {
+    list('entries', c.entries, () => {});
+    feed('feed', c.feed);
+    if (!absent(c.legend_attribute) && typeof c.legend_attribute !== 'string') throw new ConfigError('legend_attribute must be the name of an attribute');
+    oneOf('layout', c.layout, ['list', 'grid']);
+    number('columns', c.columns, 1, 12);
+  },
   climate: (c) => {
     list('thermostats', c.thermostats, (item, where) => {
       row(item, where);
@@ -198,13 +224,15 @@ const CHECKS: Record<CardKind, (c: Obj) => void> = {
     number('shift_seconds', c.shift_seconds, 0, 86_400);
     oneOf('time_format', c.time_format, ['12', '24']);
     entity('media_player', c.media_player);
-    chips(c.chips);
+    chips(c.chips, ['entity']); // alerts have their own place here: `feed`
+    feed('feed', c.feed);
+    oneOf('edge', c.edge, ['top', 'all', 'none']);
     for (const key of ['sleep_when', 'wake_when', 'pause_when']) condition(key, c[key]);
     for (const key of ['on_sleep_action', 'on_wake_action']) action(key, c[key]);
   },
 };
 
-export type CardKind = 'security' | 'battery' | 'modes' | 'climate' | 'camera-snapshot'
+export type CardKind = 'legend' | 'security' | 'battery' | 'modes' | 'climate' | 'camera-snapshot'
   | 'appliance' | 'pets' | 'people' | 'workout' | 'screensaver' | 'now-playing' | 'stat-bars' | 'tile-grid' | 'status-bar' | 'mini-tile' | 'attention' | 'panel-layout';
 
 export function validate(kind: CardKind, config: unknown): void {

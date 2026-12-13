@@ -1,14 +1,21 @@
-import { css, html, nothing, type TemplateResult } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit';
 import { ShrumCard, firstEntities } from '../base/card-base.ts';
-import { chipEntities, chipStyles, renderChip } from '../base/chips.ts';
+import { chipEntities, chipStyles, renderChip, renderFeedChip } from '../base/chips.ts';
 import { Clock } from '../base/clock.ts';
 import { tokens } from '../base/styles.ts';
 import { clockParts, clockZone, formatDate, isUnavailable, uses12Hour } from '../lib/format.ts';
 import type { Hass, StatusBarConfig } from '../lib/types.ts';
 import { t } from '../strings/index.ts';
+import './alert-popup.ts';
+
+const CLOSE_SECONDS = 30;
 
 export class StatusBarCard extends ShrumCard<StatusBarConfig> {
   static override kind = 'status-bar' as const;
+  static override properties: PropertyDeclarations = { open: { state: true } };
+
+  /** The feed chip whose alerts are shown over the page. */
+  declare private open?: number;
   protected clock = new Clock(this);
 
   static getStubConfig(hass: Hass) {
@@ -21,6 +28,18 @@ export class StatusBarCard extends ShrumCard<StatusBarConfig> {
   protected override entityIds(): string[] {
     const c = this.config;
     return [...(c?.weather ? [c.weather] : []), ...chipEntities(c?.chips)];
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.open = undefined;
+  }
+
+  private renderPopup(hass: Hass, config: StatusBarConfig) {
+    const chip = this.open === undefined ? undefined : config.chips?.[this.open];
+    if (!chip?.feed) return nothing;
+    return html`<shrumslab-alert-popup theme=${config.theme ?? nothing} .hass=${hass} .feed=${chip.feed} .empty=${chip.empty?.text}
+      .seconds=${Number(chip.auto_close_seconds) || CLOSE_SECONDS} @close=${() => { this.open = undefined; }}></shrumslab-alert-popup>`;
   }
 
   private renderWeather(hass: Hass, config: StatusBarConfig) {
@@ -41,7 +60,9 @@ export class StatusBarCard extends ShrumCard<StatusBarConfig> {
         ${config.show_date !== false ? html`<span class="date ellipsis">${formatDate(now, hass, zone)}</span>` : nothing}
         ${this.renderWeather(hass, config)}
       </div>
-      <div class="chips">${(config.chips ?? []).map((chip) => renderChip(hass, chip))}</div>
+      <div class="chips">${(config.chips ?? []).map((chip, i) => (chip.type === 'feed'
+        ? renderFeedChip(hass, chip, () => { this.open = i; }, (...args) => this.log(...args)) : renderChip(hass, chip)))}</div>
+      ${this.renderPopup(hass, config)}
     </div>`;
   }
 

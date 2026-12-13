@@ -5,6 +5,7 @@ import { AttentionCard } from './cards/attention.ts';
 import { BatteryCard } from './cards/battery.ts';
 import { CameraSnapshotCard } from './cards/camera-snapshot.ts';
 import { ClimateCard } from './cards/climate.ts';
+import { LegendCard } from './cards/legend.ts';
 import { MiniTileCard } from './cards/mini-tile.ts';
 import { ModesCard } from './cards/modes.ts';
 import { NowPlayingCard } from './cards/now-playing.ts';
@@ -30,6 +31,7 @@ const CARDS: [string, CardKind, CustomElementConstructor][] = [
   ['shrumslab-status-bar-card', 'status-bar', StatusBarCard],
   ['shrumslab-mini-tile-card', 'mini-tile', MiniTileCard],
   ['shrumslab-attention-card', 'attention', AttentionCard],
+  ['shrumslab-legend-card', 'legend', LegendCard],
   ['shrumslab-panel-layout', 'panel-layout', PanelLayoutCard],
   ['shrumslab-appliance-card', 'appliance', ApplianceCard],
   ['shrumslab-pets-card', 'pets', PetsCard],

@@ -19,6 +19,8 @@ const SUGGEST: Partial<Record<CardKind, Suggest>> = {
   people: ({ entity_id }, domain) => domain === 'person' && { people: [{ entity: entity_id }] },
   climate: ({ entity_id }, domain) => ['climate', 'water_heater'].includes(domain) && { thermostats: [{ entity: entity_id }] },
   'camera-snapshot': ({ entity_id }, domain) => ['camera', 'image'].includes(domain) && { entity: entity_id },
+  attention: (e) => Array.isArray(e.attributes.alerts) && { feed: { entity: e.entity_id } },
+  legend: (e) => Array.isArray(e.attributes.legend) && { feed: { entity: e.entity_id } },
   battery: (e, domain) => ['sensor', 'binary_sensor'].includes(domain) && e.attributes.device_class === 'battery' && { entities: [e.entity_id] },
   security: (e, domain) => {
     const rows = [{ entity: e.entity_id }];

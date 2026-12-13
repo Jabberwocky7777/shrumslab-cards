@@ -106,6 +106,20 @@ export function demoStates(now = Date.now()) {
     entity('camera.driveway', 'Driveway', 'idle', { entity_picture: '/tests/harness/album-art.svg?token=demo' }),
     entity('sensor.driveway_activity', 'Driveway activity', at(-3.5), { device_class: 'timestamp' }),
     entity('binary_sensor.driveway_motion', 'Driveway motion', 'off', { device_class: 'motion' }),
+    entity('sensor.house_alerts', 'House alerts', '4', {
+      alerts: [
+        { id: 'back_window', label: 'Back window is open', css_color: '#ffa000', icon: 'mdi:window-open', priority: 200, entity: 'binary_sensor.back_window', acknowledged: false, area: 'Kitchen' },
+        { id: 'laundry', label: 'Laundry is done', css_color: [0, 110, 255], icon: 'mdi:washing-machine', priority: 100, acknowledged: false },
+        { id: 'front_door', label: 'Front door is unlocked', css_color: 'red', icon: 'mdi:lock-open-alert', priority: 300, entity: 'lock.front_door', navigation_path: '/lovelace/doors', acknowledged: false },
+        { id: 'battery', label: 'Phone battery is low', css_color: 'rgb(170, 0, 255)', icon: 'mdi:battery-alert', priority: 150, entity: 'sensor.phone_battery', acknowledged: true },
+      ],
+      legend: [
+        { color: '#f00', name: 'Red', meaning: 'A door is unlocked', effect: 'pulse' },
+        { color: '#ffa000', name: 'Orange', meaning: 'Something is open' },
+        { color: [0, 110, 255], name: 'Blue', meaning: 'The laundry is done', effect: 'slow blink' },
+        { color: 'rgb(170, 0, 255)', name: 'Purple', meaning: 'A battery is low' },
+      ],
+    }),
     entity('binary_sensor.room_presence', 'Room presence', 'on', { device_class: 'occupancy' }),
   ]);
 }
@@ -193,6 +207,10 @@ export function createMockHass({ states = demoStates(), registry = demoRegistry(
       if (returnResponse) return { context: {}, response: musicResponse(hass, domain, service, data, target?.entity_id) };
       if (service === 'remove_queue_item') hass.music = hass.music.filter((s) => s.queue_item_id !== data.queue_item_id);
       if (service === 'play_queue_item') hass.playing = data.queue_item_id;
+      if (service === 'alert_acknowledge') {
+        const { alerts } = hass.states['sensor.house_alerts'].attributes;
+        hass.set('sensor.house_alerts', undefined, { alerts: alerts.map((a) => (a.id === data.id ? { ...a, acknowledged: true } : a)) });
+      }
       for (const id of [data.entity_id ?? target?.entity_id ?? []].flat()) change(id, service, data);
     },
     async callWS(message) {

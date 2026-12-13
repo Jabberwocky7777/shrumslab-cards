@@ -140,7 +140,21 @@ export interface TileGridConfig extends BaseConfig {
   show_brightness?: boolean;
 }
 
+/** A list of alerts in an attribute of one entity. */
+export interface FeedConfig {
+  entity?: string;
+  attribute?: string;
+  fields?: Partial<Record<'id' | 'label' | 'color' | 'icon' | 'priority' | 'entity' | 'acknowledged' | 'area' | 'navigation_path', string>>;
+  acknowledge_action?: ActionConfig;
+  show_acknowledged?: 'dim' | 'hide' | 'show';
+}
+
 export interface ChipConfig extends Actions {
+  /** `feed` shows the most important alert of a feed; only in the status bar. */
+  type?: 'entity' | 'feed';
+  feed?: FeedConfig;
+  empty?: { text?: string; icon?: string };
+  auto_close_seconds?: number;
   entity?: string;
   name?: string;
   icon?: string;
@@ -182,6 +196,8 @@ export interface AttentionItem extends Actions {
 export interface AttentionConfig extends BaseConfig {
   title?: string;
   items?: AttentionItem[];
+  feed?: FeedConfig;
+  severity_priority?: Partial<Record<'alert' | 'warn' | 'info', number>>;
   show_when_empty?: boolean;
   empty_text?: string;
 }
@@ -278,6 +294,8 @@ export interface ScreensaverConfig extends BaseConfig {
   wake_when?: When;
   pause_when?: When;
   pause_on_popup?: boolean;
+  feed?: FeedConfig;
+  edge?: 'top' | 'all' | 'none';
   on_sleep_action?: ActionConfig;
   on_wake_action?: ActionConfig;
 }
@@ -341,6 +359,18 @@ export interface ClimateConfig extends BaseConfig {
   title?: string;
   thermostats?: ThermostatConfig[];
   show_modes?: boolean;
+}
+
+export interface LegendEntry { color?: string | number[]; name?: string; meaning?: string; effect?: string }
+
+export interface LegendConfig extends BaseConfig {
+  title?: string;
+  entries?: LegendEntry[];
+  feed?: FeedConfig;
+  legend_attribute?: string;
+  layout?: 'list' | 'grid';
+  columns?: number;
+  compact?: boolean;
 }
 
 export interface CameraConfig extends BaseConfig {
