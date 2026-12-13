@@ -2,9 +2,9 @@
 
 [![HACS Custom][hacs-badge]][hacs-url] [![Release][release-badge]][release-url] [![Home Assistant][ha-badge]][ha-url] [![CI][ci-badge]][ci-url] [![License][license-badge]](https://github.com/Jabberwocky7777/shrumslab-cards/blob/main/LICENSE)
 
-![A tablet dashboard made of all seven cards](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/tablet.png)
+![A tablet dashboard made of these cards](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/tablet.png)
 
-**Seven flat, fast dashboard cards for Home Assistant**, made for wall tablets (down to a Fire 7), desk
+**Twelve flat, fast dashboard cards for Home Assistant**, made for wall tablets (down to a Fire 7), desk
 tablets and phones. Every card has a full visual editor, so you never have to write YAML.
 
 | Card | What it is for |
@@ -16,6 +16,11 @@ tablets and phones. Every card has a full visual editor, so you never have to wr
 | [Mini Tile](#mini-tile) | A small tile for a thermostat, an action or any entity |
 | [Attention](#attention) | Shows only what needs attention, and nothing when all is well |
 | [Panel Layout](#panel-layout) | Columns of cards that always fit a fixed-size screen |
+| [Appliance](#appliance) | Washer, dryer or dishwasher: time left, progress, needs emptying |
+| [Pets](#pets) | Last fed, weight over a month, and the litter box |
+| [People](#people) | Who is home, in which room, and who is out for how long |
+| [Workout](#workout) | A treadmill's speed, time and controls, only while you use it |
+| [Screensaver](#screensaver) | A clock that covers a tablet when nobody touches it |
 
 - 👆 **Big touch targets** (44 px or more) and Home Assistant's own tap, hold and double-tap actions.
 - 🐢 **Light on old tablets**: no blur, shadows, web fonts or endless animations. See [Fire 7 notes](#fire-7-and-other-slow-tablets).
@@ -394,6 +399,254 @@ so a closed pop-up hides itself and not the layout. A pop-up that is already ins
 The editor pictures come from this project's tests, which draw simple stand-ins for Home Assistant's form fields. In
 Home Assistant you see its own pickers.
 
+### Appliance
+
+A washer, dryer, dishwasher or anything else that runs a cycle: what it is doing, how long it still takes, and whether it
+needs emptying. Idle machines are one quiet line.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `title` | none | Title |
+| `appliances` | none | The machines, side by side, see below |
+| `progress` | `ring` | `ring` around the icon, or a `bar` under it |
+| `hide_when_idle` | `false` | Leave out idle machines. The card takes no room when all of them are idle |
+| `theme`, `accent`, `debug` | | See [Options of every card](#options-of-every-card) |
+
+| Option of an appliance | Default | What it does |
+| --- | --- | --- |
+| `status_entity` | *required* | Says what the machine is doing. An on/off sensor works too |
+| `name`, `icon` | of the status entity | Name and icon |
+| `remaining_entity` | none | Time left: a number of minutes (or its own unit), `1:05:00`, or a timer |
+| `end_time_entity` | none | The moment it will be done. Used when there is no time left |
+| `progress_entity` | from the time left | Progress in percent |
+| `running_when`, `done_when` | by the state | [Conditions](#conditions), for states the card does not know |
+| `needs_attention_entity` | none | A counter above zero, or something that is on, shows a badge |
+| `attention_text` | `Needs emptying` | Text of the badge |
+| `clear_action` | none | [Action](#actions) of the *Clear* button on the badge |
+| `error_entity` | none | Names a problem. An `event` entity counts when it is newer than the start of the cycle |
+| `tap_action`, `hold_action`, `double_tap_action` | more-info | [Actions](#actions) |
+
+It knows the usual words for running (`on`, `run`, `washing`, `rinse`, `spin`, `drying`…), paused and done (`done`, `finished`,
+`complete`, `end`). Without a `progress_entity` the length of a cycle is remembered from its start, only while the dashboard
+is open: after a reload halfway it counts from the last change of the status.
+
+```yaml
+type: custom:shrumslab-appliance-card
+title: Laundry
+appliances:
+  - name: Washer
+    status_entity: sensor.washer_status
+    remaining_entity: sensor.washer_time_left
+    error_entity: event.washer_error
+    needs_attention_entity: counter.washer_loads
+    clear_action:
+      action: perform-action
+      perform_action: counter.reset
+      target: { entity_id: counter.washer_loads }
+  - name: Dryer
+    status_entity: sensor.dryer_status
+    end_time_entity: sensor.dryer_end
+    progress_entity: sensor.dryer_progress
+```
+
+<details><summary>The editor</summary>
+
+![The editor of the Appliance card](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/editor-appliance.png)
+
+</details>
+
+### Pets
+
+When each pet was last fed, its visits and weight, and the litter box they share.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `title` | none | Title |
+| `pets` | none | The pets, see below |
+| `overdue_after` | `12` | Hours after which the last meal becomes a warning; `0` turns it off |
+| `feed_all_action` | none | [Action](#actions) of a *Feed all* button |
+| `feed_all_confirmation` | `true` | Ask before *Feed all* runs |
+| `litter` | none | The litter box: the five options below |
+| `level_entity`, `low_below` | none, `20` | How full the box is in percent, and when that is too low |
+| `drawer_entity`, `full_above` | none, `80` | How full the waste drawer is in percent, and when that is too much |
+| `status_entity` | none | Shown as text |
+| `theme`, `accent`, `debug` | | See [Options of every card](#options-of-every-card) |
+
+| Option of a pet | Default | What it does |
+| --- | --- | --- |
+| `name` | `Pet` | Name |
+| `icon_or_picture` | `mdi:paw` | An icon, or a picture on Home Assistant such as `/local/cat.jpg` |
+| `last_fed_entity` | none | A timestamp sensor, a date helper, a sensor with the hours since, or the button that feeds |
+| `visits_entity` | none | Visits today |
+| `weight_entity` | none | Weight, with a line and the change over the last 30 days |
+| `feed_action` | none | [Action](#actions) of the *Feed* button |
+| `feed_confirmation` | `true` | Ask before it runs |
+| `tap_action`, `hold_action`, `double_tap_action` | more-info | [Actions](#actions) |
+
+The line needs long-term statistics: the weight sensor must have a `state_class` of `measurement`. They are read at most every
+30 minutes.
+
+```yaml
+type: custom:shrumslab-pets-card
+pets:
+  - name: Cat 1
+    icon_or_picture: mdi:cat
+    last_fed_entity: sensor.cat_1_last_fed
+    visits_entity: sensor.cat_1_visits
+    weight_entity: sensor.cat_1_weight
+    feed_action:
+      action: perform-action
+      perform_action: script.turn_on
+      target: { entity_id: script.feed_cat_1 }
+litter:
+  level_entity: sensor.litter_level
+  drawer_entity: sensor.litter_drawer
+  status_entity: sensor.litter_status
+```
+
+<details><summary>The editor</summary>
+
+![The editor of the Pets card](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/editor-pets.png)
+
+</details>
+
+### People
+
+Who is home and in which room, and who is out, where and for how long. People who are out are dimmed.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `title` | none | Title |
+| `people` | none | The people, see below |
+| `layout` | `row` | `row`, `list`, or small `chips` that fit in the header of a [Panel Layout](#panel-layout) |
+| `battery_warn_below` | `20` | Phone battery that becomes a warning, in percent |
+| `theme`, `accent`, `debug` | | See [Options of every card](#options-of-every-card) |
+
+| Option of a person | Default | What it does |
+| --- | --- | --- |
+| `entity` | *required* | A `person` |
+| `name` | of the person | Name |
+| `picture` | of the person | A picture on Home Assistant such as `/local/me.jpg`. Initials when there is none |
+| `room_entity` | none | A sensor with the name or id of an area, shown while the person is home |
+| `battery_entity` | none | Battery of their phone. Chips only show it when it is low |
+| `find_action` | none | [Action](#actions) of a button, such as a script that makes the phone ring |
+| `find_confirmation` | `true` | Ask before it runs |
+| `tap_action`, `hold_action`, `double_tap_action` | more-info | [Actions](#actions) |
+
+```yaml
+type: custom:shrumslab-people-card
+layout: list
+people:
+  - entity: person.alex
+    room_entity: sensor.alex_room
+  - entity: person.sam
+    battery_entity: sensor.sam_phone_battery
+    find_action:
+      action: perform-action
+      perform_action: script.turn_on
+      target: { entity_id: script.ring_phone }
+```
+
+<details><summary>The editor</summary>
+
+![The editor of the People card](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/editor-people.png)
+
+</details>
+
+### Workout
+
+A treadmill, walking pad or bike, only while you use it: speed, time, distance, steps, buttons and speeds.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `status_entity` | *required* | Says whether the machine runs |
+| `name` | of the status entity | Name |
+| `speed_entity`, `distance_entity`, `steps_entity` | none | What to show, in their own units |
+| `time_entity` | counted | Time of the session. Without it the card counts, without pauses, while the dashboard is open |
+| `target_speed_entity` | none | The `number` that sets the speed. Adds plus and minus buttons, inside its limits |
+| `speed_presets` | none | A button for each of these speeds |
+| `speed_step` | of the number | What plus and minus change |
+| `start_action`, `pause_action`, `stop_action` | none | [Actions](#actions) of the buttons. Start also goes on after a pause |
+| `reconnect_action` | none | [Action](#actions) of a button while the machine is disconnected |
+| `hide_when_idle` | `true` | Take no room while it is idle, off or disconnected |
+| `show_when` | none | A [condition](#conditions) that decides instead |
+| `running_when`, `paused_when` | by the state | [Conditions](#conditions), for states the card does not know |
+| `tap_action`, `hold_action`, `double_tap_action` | more-info | [Actions](#actions), on the name |
+| `theme`, `accent`, `debug` | | See [Options of every card](#options-of-every-card) |
+
+The card is hidden until the machine runs, so *Start* and *Reconnect* only show with `hide_when_idle: false` or a `show_when`.
+The start button runs at one tap: add `confirmation: true` to the action if the belt should never start by accident.
+
+```yaml
+type: custom:shrumslab-workout-card
+status_entity: sensor.treadmill_status
+speed_entity: sensor.treadmill_speed
+distance_entity: sensor.treadmill_distance
+steps_entity: sensor.treadmill_steps
+target_speed_entity: number.treadmill_target_speed
+speed_presets: [1, 1.5, 2]
+pause_action:
+  action: perform-action
+  perform_action: button.press
+  target: { entity_id: button.treadmill_pause }
+stop_action:
+  action: perform-action
+  perform_action: button.press
+  target: { entity_id: button.treadmill_stop }
+```
+
+<details><summary>The editor</summary>
+
+![The editor of the Workout card](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/editor-workout.png)
+
+</details>
+
+### Screensaver
+
+A clock that covers the whole screen when nobody touches it. The touch that wakes it does nothing else. Put it in the
+`extra_cards` of a [Panel Layout](#panel-layout) or anywhere in a view: it takes no room.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `idle_seconds` | `120` | Seconds without a touch, pointer or key before it starts |
+| `dim` | `0.94` | How dark the dashboard behind it becomes; `1` is black |
+| `shift_seconds` | `60` | Moves the clock a few pixels this often, against burn-in; `0` turns it off |
+| `time_format` | of your profile | `12` or `24` |
+| `show_date` | `true` | Day and date under the clock |
+| `media_player` | none | Shows its art, title and artist, only while it plays |
+| `chips` | none | One line of chips, with the options of the [Status Bar](#status-bar). They can't be tapped |
+| `sleep_when` | none | [Condition](#conditions) that starts it at once when it becomes true |
+| `wake_when` | none | [Condition](#conditions) that wakes it when it becomes true |
+| `pause_when` | none | It never starts while this [condition](#conditions) is true |
+| `pause_on_popup` | `false` | Nor while a pop-up is open that puts a `#` in the address, such as Bubble Card |
+| `on_sleep_action`, `on_wake_action` | none | [Actions](#actions) to run when it starts and wakes |
+| `theme`, `accent`, `debug` | | See [Options of every card](#options-of-every-card) |
+
+The options of a chip are `entity`, `name`, `text`, `icon`, `show_when`, `warn_when` and `highlight_when`. The `tap_action`,
+`hold_action` and `double_tap_action` of a chip are ignored here.
+
+It never shows while you edit the dashboard. It only draws on top and does not touch the screen's backlight; use the two
+actions for that if your kiosk app has an entity for it. `sleep_when` and `on_sleep_action` work only while this dashboard is open.
+
+```yaml
+type: custom:shrumslab-screensaver
+idle_seconds: 120
+media_player: media_player.living_room_speaker
+chips:
+  - entity: lock.front_door
+    icon: mdi:lock
+    text: "{name} {state}"
+    warn_when: { state: unlocked }
+sleep_when: { entity: binary_sensor.room_presence, state: "off" }
+wake_when: { entity: binary_sensor.room_presence, state: "on" }
+```
+
+<details><summary>The editor</summary>
+
+![The editor of the Screensaver](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/editor-screensaver.png)
+
+</details>
+
 ## Shared options
 
 ### Options of every card
@@ -569,6 +822,45 @@ columns:
         entity: script.dinner_time
         icon: mdi:silverware
         confirmation: true
+extra_cards:
+  - type: custom:shrumslab-screensaver
+    idle_seconds: 120
+    media_player: media_player.living_room_speaker
+```
+
+A second page for the same tablet, with the people, pets and machines of the home:
+
+![The second tablet page](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/tablet-family.png)
+
+```yaml
+type: custom:shrumslab-panel-layout
+header:
+  type: custom:shrumslab-status-bar-card
+  weather: weather.home
+columns:
+  - cards:
+      - type: custom:shrumslab-people-card
+        people:
+          - { entity: person.alex, room_entity: sensor.alex_room }
+          - { entity: person.sam, battery_entity: sensor.sam_phone_battery }
+      - type: custom:shrumslab-appliance-card
+        title: Laundry
+        appliances:
+          - { name: Washer, status_entity: sensor.washer_status, remaining_entity: sensor.washer_time_left }
+          - { name: Dryer, status_entity: sensor.dryer_status, end_time_entity: sensor.dryer_end }
+  - cards:
+      - type: custom:shrumslab-workout-card
+        status_entity: sensor.treadmill_status
+        speed_entity: sensor.treadmill_speed
+        target_speed_entity: number.treadmill_target_speed
+        speed_presets: [1, 1.5, 2]
+      - type: custom:shrumslab-pets-card
+        title: Cats
+        pets:
+          - { name: Cat 1, icon_or_picture: "mdi:cat", last_fed_entity: sensor.cat_1_last_fed, weight_entity: sensor.cat_1_weight }
+        litter: { level_entity: sensor.litter_level, drawer_entity: sensor.litter_drawer }
+extra_cards:
+  - type: custom:shrumslab-screensaver
 ```
 
 ### Phone
@@ -583,6 +875,11 @@ header:
   weather: weather.home
 columns:
   - cards:
+      - type: custom:shrumslab-people-card
+        layout: chips
+        people:
+          - { entity: person.alex, room_entity: sensor.alex_room }
+          - { entity: person.sam }
       - type: custom:shrumslab-attention-card
         items:
           - entity: binary_sensor.back_window
@@ -619,7 +916,7 @@ npm ci
 npx playwright install chromium
 npm run check        # lint, privacy check, unit tests, build, render tests
 npm run dev          # rebuild on every change
-npm run serve        # then open http://127.0.0.1:4179/demo/tablet.html
+npm run serve        # then open http://127.0.0.1:4179/demo/tablet.html or /demo/phone.html
 npm run screenshots  # the pictures in docs/images
 ```
 

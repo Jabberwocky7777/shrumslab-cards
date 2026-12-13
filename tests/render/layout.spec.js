@@ -1,4 +1,4 @@
-// The layout card and the demo dashboards built from all seven cards.
+// The layout card and the demo dashboards built from the cards.
 import { expect, test } from '@playwright/test';
 import { mount, open, set } from './helpers.js';
 
@@ -50,10 +50,26 @@ test('the demo dashboard fits the screen, whatever happens on it', async ({ page
 });
 
 test('the phone dashboard', async ({ page }, info) => {
-  const clean = await open(page, '/demo/tablet.html?layout=phone');
+  const clean = await open(page, '/demo/phone.html');
   await expect(page.locator('shrumslab-tile-grid-card .tile')).toHaveCount(4);
   await page.screenshot({ path: info.outputPath('phone.png'), fullPage: true });
   expect((await state(page)).scroll).toBe(page.viewportSize().width);
+  clean();
+});
+
+test('the second tablet page, idle and during a workout', async ({ page }, info) => {
+  const clean = await open(page, '/demo/tablet.html?layout=family');
+  await expect(page.locator('shrumslab-people-card .person')).toHaveCount(3);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: info.outputPath('family.png'), fullPage: true });
+  await set(page, 'sensor.treadmill_speed', '1.5');
+  await set(page, 'sensor.treadmill_status', 'running');
+  await expect(page.locator('shrumslab-workout-card .speed')).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: info.outputPath('family-workout.png'), fullPage: true });
+  const now = await state(page);
+  expect(now.scroll).toBe(page.viewportSize().width);
+  if (info.project.name === 'tablet') expect(Math.max(...now.bottoms)).toBeLessThanOrEqual(page.viewportSize().height + 1);
   clean();
 });
 

@@ -184,6 +184,102 @@ export interface AttentionConfig extends BaseConfig {
   empty_text?: string;
 }
 
+type When = Condition | Condition[];
+
+export interface ApplianceConfig extends Actions {
+  name?: string;
+  icon?: string;
+  status_entity?: string;
+  remaining_entity?: string;
+  end_time_entity?: string;
+  progress_entity?: string;
+  running_when?: When;
+  done_when?: When;
+  needs_attention_entity?: string;
+  attention_text?: string;
+  clear_action?: ActionConfig;
+  error_entity?: string;
+}
+
+export interface ApplianceCardConfig extends BaseConfig {
+  title?: string;
+  appliances?: ApplianceConfig[];
+  progress?: 'ring' | 'bar';
+  hide_when_idle?: boolean;
+}
+
+export interface PetConfig extends Actions {
+  name?: string;
+  icon_or_picture?: string;
+  weight_entity?: string;
+  visits_entity?: string;
+  last_fed_entity?: string;
+  feed_action?: ActionConfig;
+  feed_confirmation?: boolean;
+}
+
+export interface PetsConfig extends BaseConfig {
+  title?: string;
+  pets?: PetConfig[];
+  overdue_after?: number;
+  litter?: { level_entity?: string; drawer_entity?: string; status_entity?: string; low_below?: number; full_above?: number };
+  feed_all_action?: ActionConfig;
+  feed_all_confirmation?: boolean;
+}
+
+export interface PersonConfig extends Actions {
+  entity?: string;
+  name?: string;
+  picture?: string;
+  room_entity?: string;
+  battery_entity?: string;
+  find_action?: ActionConfig;
+  find_confirmation?: boolean;
+}
+
+export interface PeopleConfig extends BaseConfig {
+  title?: string;
+  people?: PersonConfig[];
+  layout?: 'row' | 'list' | 'chips';
+  battery_warn_below?: number;
+}
+
+export interface WorkoutConfig extends BaseConfig {
+  name?: string;
+  status_entity?: string;
+  running_when?: When;
+  paused_when?: When;
+  speed_entity?: string;
+  distance_entity?: string;
+  steps_entity?: string;
+  time_entity?: string;
+  target_speed_entity?: string;
+  speed_presets?: number[];
+  speed_step?: number;
+  start_action?: ActionConfig;
+  pause_action?: ActionConfig;
+  stop_action?: ActionConfig;
+  reconnect_action?: ActionConfig;
+  hide_when_idle?: boolean;
+  show_when?: When;
+}
+
+export interface ScreensaverConfig extends BaseConfig {
+  idle_seconds?: number;
+  dim?: number;
+  shift_seconds?: number;
+  time_format?: '12' | '24' | 12 | 24;
+  show_date?: boolean;
+  media_player?: string;
+  chips?: ChipConfig[];
+  sleep_when?: When;
+  wake_when?: When;
+  pause_when?: When;
+  pause_on_popup?: boolean;
+  on_sleep_action?: ActionConfig;
+  on_wake_action?: ActionConfig;
+}
+
 export interface CardConfig { type: string; [key: string]: unknown }
 
 export interface PanelLayoutConfig extends BaseConfig {

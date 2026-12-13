@@ -19,14 +19,18 @@ const ENTITY = new RegExp(`(?<![-.\\w])(${DOMAINS})\\.([a-z0-9_]+)\\b`, 'g');
 
 // Service names (light.turn_on) are fine.
 const SERVICES = new Set(['turn_on', 'turn_off', 'toggle', 'set_temperature', 'open_cover', 'lock', 'unlock', 'start', 'media_play',
-  'media_pause', 'media_stop', 'media_seek', 'media_play_pause', 'volume_set', 'select_source', 'press', 'apply']);
+  'media_pause', 'media_stop', 'media_seek', 'media_play_pause', 'volume_set', 'select_source', 'press', 'apply', 'reset', 'set_value']);
 
 // The only object ids examples, tests and docs may use. None of them says anything about a real home.
 const GENERIC = new Set(`living_room_speaker kitchen_speaker bedroom_speaker office_speaker simple_radio
   living_room_ceiling living_room_lamp living_room kitchen kitchen_counter hallway bedroom bedroom_reading porch hidden_helper
   fan_socket tea steps_today steps_week energy_today new_counter washing_machine home front_door garage_door back_window dinner_time evening
   music_room music_room_favorite music_room_crossfade favorite crossfade ceiling bedroom_blinds guest_mode a other
-  offline_devices phone_battery outside_temperature example x gone lights outer inner`.split(/\s+/));
+  offline_devices phone_battery washer_status washer_time_left washer_loads washer_error dryer_status dryer_end dryer_progress
+  cat_1_weight cat_1_visits cat_1_last_fed cat_2_weight cat_2_visits cat_2_hours_since_fed litter_level litter_drawer litter_status
+  feed_cat_1 feed_cat_2 feed_all_pets alex sam robin alex_room sam_phone_battery ring_phone room_presence
+  treadmill_status treadmill_speed treadmill_distance treadmill_steps treadmill_target_speed treadmill_start treadmill_pause treadmill_stop treadmill_reconnect
+  outside_temperature example x gone lights outer inner`.split(/\s+/));
 
 const IMAGE = /\.(png|jpe?g|gif|webp|heic|heif|bmp|tiff?|avif|ico)$/i;
 const IMAGE_DIRS = /^docs\/images\//;
@@ -84,8 +88,8 @@ function scan(path, chunks) {
     if (path.startsWith('.github/workflows/') && PIN.test(text)) continue;
     for (const m of text.matchAll(ENTITY)) {
       const [whole, , object] = m;
-      if (SERVICES.has(object) || GENERIC.has(object)) continue;
-      if (path === 'src/strings/en.ts' && /^button\.(name|icon)$/.test(whole)) continue; // keys of the editor's texts
+      if (SERVICES.has(object) || GENERIC.has(object) || object.length === 1) continue;
+      if (path === 'src/strings/en.ts' && /^(button\.(name|icon)|person\.(entity|name))$/.test(whole)) continue; // keys of the editor's texts
       report(path, line, 'entity id that is not on the generic list', whole);
     }
     for (const m of text.matchAll(ipv4)) if (!allowedIp(m[0])) report(path, line, 'IP address', m[0]);

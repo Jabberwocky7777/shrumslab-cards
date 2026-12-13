@@ -91,6 +91,12 @@ export function resolveAction(gesture: Gesture, entityId: string | undefined, ac
   return entity ? { action: 'more-info', entity } : { action: 'none' };
 }
 
+/** An action that asks first unless the user turned that off: feeding, finding a phone, locking up. */
+export function askFirst(action: ActionConfig | undefined, wanted = true, text?: string): ActionConfig | undefined {
+  if (!wanted || !action?.action || action.confirmation || !['toggle', 'perform-action', 'call-service'].includes(action.action)) return action;
+  return { ...action, confirmation: text ? { text } : true };
+}
+
 /**
  * Hands the action to Home Assistant (the standard `hass-action` event), which opens the dialog,
  * asks for confirmation, navigates or calls the service.

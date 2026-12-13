@@ -24,6 +24,9 @@ export abstract class ShrumCard<C extends BaseConfig = BaseConfig> extends LitEl
   declare config?: C;
   declare preview: boolean;
 
+  /** On show in the card picker, which does not set `preview`. */
+  private inPicker = false;
+
   private _hass?: Hass;
   private lastRender = 0;
   private lastTouch = -Infinity;
@@ -60,7 +63,7 @@ export abstract class ShrumCard<C extends BaseConfig = BaseConfig> extends LitEl
     this._hass = hass;
     if (!hass || (old && !this.changed(old, hass))) return;
     this.hassChanged(hass, old);
-    this.scheduleRender();
+    this.renderSoon();
   }
 
   /** Runs when something the card shows has changed, before the render. */
@@ -73,7 +76,8 @@ export abstract class ShrumCard<C extends BaseConfig = BaseConfig> extends LitEl
     return this.watched(hass).some((v, i) => v !== before[i]);
   }
 
-  private scheduleRender() {
+  /** A render when the last one is a second ago, or now right after a touch. */
+  renderSoon(): void {
     if (this.renderTimer) return;
     const now = Date.now();
     const wait = RENDER_MS - (now - this.lastRender);
@@ -91,6 +95,7 @@ export abstract class ShrumCard<C extends BaseConfig = BaseConfig> extends LitEl
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.inPicker = insidePicker(this);
     if (this.hasUpdated) this.requestUpdate(); // states may have changed while it was away
   }
 
@@ -100,6 +105,16 @@ export abstract class ShrumCard<C extends BaseConfig = BaseConfig> extends LitEl
   }
 
   protected abstract renderCard(hass: Hass, config: C): TemplateResult | typeof nothing;
+
+  /** Nothing to show: no height, and no gap in the dashboard either. Such a card also sets `connectedWhileHidden`. */
+  protected setHidden(hidden: boolean): void {
+    if (this.hidden === hidden) return;
+    this.hidden = hidden;
+    this.dispatchEvent(new CustomEvent('card-visibility-changed', { bubbles: true, composed: true, detail: { value: !hidden } }));
+  }
+
+  /** Being edited or picked: a card that is often hidden shows itself. */
+  protected get onShow(): boolean { return this.preview || this.inPicker; }
 
   protected hint(key: string): TemplateResult {
     return html`<ha-card><div class="hint">${t(key)}</div></ha-card>`;
@@ -111,6 +126,15 @@ export abstract class ShrumCard<C extends BaseConfig = BaseConfig> extends LitEl
   }
 
   getCardSize(): number { return 3; }
+}
+
+function insidePicker(element: Element): boolean {
+  for (let node: Element | null = element; node;) {
+    if (node.localName === 'hui-card-picker' || node.hasAttribute('inert')) return true;
+    const root = node.getRootNode();
+    node = node.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+  }
+  return false;
 }
 
 export interface CardClass { getStubConfig(hass: Hass): Record<string, unknown> }

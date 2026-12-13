@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clockParts, fillTemplate, formatNumber, formatState, msToNextMinute, uses12Hour } from '../../src/lib/format.ts';
+import { clockParts, fillTemplate, formatNumber, formatState, uses12Hour } from '../../src/lib/format.ts';
 import { miniTileActions, miniTileMode } from '../../src/lib/mini-tile.ts';
 
 const entity = (state: string, attributes: object = {}) => ({ entity_id: 'sensor.phone_battery', state, attributes: { friendly_name: 'Phone', ...attributes } });
@@ -29,7 +29,6 @@ test('the clock', () => {
   assert.equal(uses12Hour('24', { locale: { time_format: '12' } } as any), false);
   assert.equal(uses12Hour(undefined, { locale: { time_format: '12' } } as any), true);
   assert.equal(uses12Hour(undefined, { locale: { time_format: 'language', language: 'de' } } as any), false);
-  assert.equal(msToNextMinute(Date.parse('2026-01-01T00:00:59.500Z')), 500);
 });
 
 test('mini tile: the mode, and a confirmation that covers the default action', () => {

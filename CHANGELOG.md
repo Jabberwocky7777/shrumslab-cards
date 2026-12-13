@@ -2,6 +2,14 @@
 
 ## 0.2.0
 
+### Added
+
+- **Appliance**: what a washer, dryer or dishwasher is doing, time left, progress, "needs emptying" and errors.
+- **Pets**: time since the last meal, feed buttons that ask first, weight over 30 days, and the litter box.
+- **People**: who is home and in which room, who is out and for how long, phone batteries. As a row, a list or chips.
+- **Workout**: a treadmill's speed, time, distance and controls. Takes no room while it is not used.
+- **Screensaver**: a clock with music and chips that covers a tablet dashboard when nobody touches it.
+
 ### Changed
 
 - **Panel Layout**: a Bubble Card pop-up placed directly in `extra_cards` no longer hides the whole layout. Pop-ups that were

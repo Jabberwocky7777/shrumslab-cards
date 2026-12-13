@@ -8,7 +8,9 @@ test.afterEach(() => clean());
 
 test('every card is in the picker, with a preview made from real entities', async ({ page }) => {
   const list = await page.evaluate(() => window.customCards);
-  expect(list).toHaveLength(7);
+  expect(list).toHaveLength(12);
+  // Home Assistant shows the previews in an inert box
+  await page.evaluate(() => { document.getElementById('view').inert = true; });
   for (const { type, name, description, preview, documentationURL } of list) {
     expect(Boolean(name && description && preview && documentationURL)).toBe(true);
     const result = await page.evaluate(async (tag) => {
@@ -33,14 +35,16 @@ test('every card survives an empty home and missing entities', async ({ page }) 
       card.hass = { states: {}, callWS: async () => ({}), callService: async () => {} };
       await card.updateComplete;
       for (const entity of ['light.gone', 'climate.gone', 'media_player.gone']) {
-        card.setConfig({ type: `custom:${type}`, entity, weather: 'weather.gone', tiles: [{ entity }], chips: [{ entity }], items: [{ entity, when: { state: 'unavailable' } }] });
+        card.setConfig({ type: `custom:${type}`, entity, weather: 'weather.gone', tiles: [{ entity }], chips: [{ entity }], items: [{ entity, when: { state: 'unavailable' } }],
+          appliances: [{ status_entity: entity, error_entity: entity }], pets: [{ last_fed_entity: entity, weight_entity: entity }], litter: { level_entity: entity },
+          people: [{ entity, room_entity: entity, battery_entity: entity }], status_entity: entity, speed_entity: entity, hide_when_idle: false });
         await card.updateComplete;
       }
       found[type] = card.shadowRoot.textContent;
     }
     return found;
   });
-  for (const card of ['now-playing-card', 'stat-bars-card', 'tile-grid-card', 'status-bar-card', 'mini-tile-card', 'attention-card']) {
+  for (const card of ['now-playing-card', 'stat-bars-card', 'tile-grid-card', 'status-bar-card', 'mini-tile-card', 'attention-card', 'appliance-card', 'pets-card', 'people-card']) {
     expect(texts[`shrumslab-${card}`], card).toContain('Unavailable');
   }
 });

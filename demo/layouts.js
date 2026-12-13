@@ -1,4 +1,4 @@
-// The demo dashboards: all seven cards, with the generic entities of the test harness only.
+// The demo dashboards: every card, with the generic entities of the test harness only.
 
 export const tablet = {
   type: 'custom:shrumslab-panel-layout',
@@ -49,6 +49,38 @@ export const tablet = {
       ],
     },
   ],
+  // covers the dashboard after two minutes without a touch
+  extra_cards: [{ type: 'custom:shrumslab-screensaver', idle_seconds: 120, media_player: 'media_player.music_room', chips: [
+    { entity: 'lock.front_door', icon: 'mdi:lock', text: '{name} {state}', warn_when: { state: 'unlocked' } },
+  ] }],
+};
+
+const run = (perform_action, entity_id) => ({ action: 'perform-action', perform_action, target: { entity_id } });
+
+const appliances = { type: 'custom:shrumslab-appliance-card', title: 'Laundry', appliances: [
+  { name: 'Washer', status_entity: 'sensor.washer_status', remaining_entity: 'sensor.washer_time_left', error_entity: 'event.washer_error',
+    needs_attention_entity: 'counter.washer_loads', clear_action: run('counter.reset', 'counter.washer_loads') },
+  { name: 'Dryer', status_entity: 'sensor.dryer_status', end_time_entity: 'sensor.dryer_end', progress_entity: 'sensor.dryer_progress' },
+] };
+const pets = { type: 'custom:shrumslab-pets-card', title: 'Cats', feed_all_action: run('script.turn_on', 'script.feed_all_pets'), pets: [
+  { name: 'Cat 1', icon_or_picture: 'mdi:cat', last_fed_entity: 'sensor.cat_1_last_fed', visits_entity: 'sensor.cat_1_visits', weight_entity: 'sensor.cat_1_weight', feed_action: run('script.turn_on', 'script.feed_cat_1') },
+  { name: 'Cat 2', icon_or_picture: 'mdi:cat', last_fed_entity: 'sensor.cat_2_hours_since_fed', visits_entity: 'sensor.cat_2_visits', weight_entity: 'sensor.cat_2_weight', feed_action: run('script.turn_on', 'script.feed_cat_2') },
+], litter: { level_entity: 'sensor.litter_level', drawer_entity: 'sensor.litter_drawer', status_entity: 'sensor.litter_status' } };
+const people = { type: 'custom:shrumslab-people-card', people: [
+  { entity: 'person.alex', room_entity: 'sensor.alex_room' },
+  { entity: 'person.sam', battery_entity: 'sensor.sam_phone_battery', find_action: run('script.turn_on', 'script.ring_phone') },
+  { entity: 'person.robin' },
+] };
+const workout = { type: 'custom:shrumslab-workout-card', status_entity: 'sensor.treadmill_status', speed_entity: 'sensor.treadmill_speed',
+  distance_entity: 'sensor.treadmill_distance', steps_entity: 'sensor.treadmill_steps', target_speed_entity: 'number.treadmill_target_speed', speed_presets: [1, 1.5, 2],
+  start_action: run('button.press', 'button.treadmill_start'), pause_action: run('button.press', 'button.treadmill_pause'), stop_action: run('button.press', 'button.treadmill_stop') };
+
+/** A second tablet page, for the people, pets and machines of the home. */
+export const family = {
+  type: 'custom:shrumslab-panel-layout',
+  header: tablet.header,
+  columns: [{ cards: [people, appliances] }, { cards: [workout, pets] }],
+  extra_cards: tablet.extra_cards,
 };
 
 export const phone = {
@@ -56,10 +88,12 @@ export const phone = {
   header: { ...tablet.header, show_date: false },
   columns: [{
     cards: [
+      { ...people, layout: 'chips' },
       tablet.columns[1].cards[0],
       { type: 'custom:shrumslab-now-playing-card', entity: 'media_player.living_room_speaker', layout: 'compact' },
       { type: 'custom:shrumslab-tile-grid-card', title: 'Ground floor', columns: 2, include: { floor: 'ground', domain: 'light' }, group_by: 'area' },
       tablet.columns[1].cards[2],
+      workout, appliances, pets, { ...people, layout: 'list' },
     ],
   }],
 };

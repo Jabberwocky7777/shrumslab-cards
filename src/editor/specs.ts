@@ -1,6 +1,6 @@
 // What each card's visual editor holds. Pure data, so the unit tests can check that every field
 // has a label and a helper text and that edits round-trip.
-import { actionFields, colorFields, confirmationFields, valueField, type FormField } from '../lib/editing.ts';
+import { actionFields, askedActionFields, colorFields, confirmationFields, setKey, valueField, type FormField } from '../lib/editing.ts';
 import type { CardKind } from '../lib/validate.ts';
 import { en } from '../strings/en.ts';
 
@@ -61,6 +61,14 @@ export const CONDITION_FIELDS: Field[] = [
 ];
 
 export const COLUMN_FIELDS: Field[] = [{ name: 'weight', selector: number(0.5, 10, 0.1), default: 1 }];
+
+const CHIPS: Field = { list: 'chips', scope: 'chip', blank: () => ({}), item: [
+  { name: 'entity', selector: entity() }, { name: 'name', selector: text }, { name: 'text', selector: text }, { name: 'icon', selector: icon },
+  { condition: 'show_when' }, { condition: 'warn_when' }, { condition: 'highlight_when' }, ACTIONS,
+] };
+const timeFormat: FormField = { name: 'time_format', selector: select('time_format'), ...asText('time_format') };
+/** One action each, without hold and double tap. */
+const runs = (...keys: string[]): Field[] => keys.map((key) => ({ fields: actionFields(key) }));
 
 const DOMAINS = ['light', 'switch', 'fan', 'input_boolean', 'media_player', 'cover', 'lock', 'climate', 'scene', 'script', 'binary_sensor'];
 
@@ -128,15 +136,12 @@ export const SPECS: Record<CardKind, Field[]> = {
   ],
   'status-bar': [
     { name: 'show_clock', selector: bool, default: true },
-    { name: 'time_format', selector: select('time_format'), ...asText('time_format') },
+    timeFormat,
     { name: 'show_ampm', selector: bool, default: true },
     { name: 'show_date', selector: bool, default: true },
     { name: 'weather', selector: entity('weather', 'sensor') },
     { name: 'weather_text', selector: text },
-    { list: 'chips', scope: 'chip', blank: () => ({}), item: [
-      { name: 'entity', selector: entity() }, { name: 'name', selector: text }, { name: 'text', selector: text }, { name: 'icon', selector: icon },
-      { condition: 'show_when' }, { condition: 'warn_when' }, { condition: 'highlight_when' }, ACTIONS,
-    ] },
+    CHIPS,
     look(MUSIC),
   ],
   'mini-tile': [
@@ -169,5 +174,89 @@ export const SPECS: Record<CardKind, Field[]> = {
     { name: 'padding', selector: text, ...asText('padding') },
     { name: 'max_height', selector: text, ...asText('max_height') },
     { name: 'theme', selector: select('theme'), default: 'shrumslab' },
+  ],
+  appliance: [
+    { name: 'title', selector: text },
+    { list: 'appliances', scope: 'appliance', blank: () => ({}), item: [
+      { name: 'status_entity', selector: entity() }, { name: 'name', selector: text }, { name: 'icon', selector: icon },
+      { name: 'remaining_entity', selector: entity('sensor', 'number', 'timer') },
+      { name: 'end_time_entity', selector: entity('sensor', 'input_datetime', 'timer') },
+      { name: 'progress_entity', selector: entity('sensor', 'number') },
+      { condition: 'running_when' }, { condition: 'done_when' },
+      { name: 'needs_attention_entity', selector: entity('counter', 'binary_sensor', 'input_boolean', 'sensor') },
+      { name: 'attention_text', selector: text },
+      ...runs('clear_action'),
+      { name: 'error_entity', selector: entity('sensor', 'binary_sensor', 'event') },
+      ACTIONS,
+    ] },
+    { name: 'progress', selector: select('progress'), default: 'ring' },
+    { name: 'hide_when_idle', selector: bool, default: false },
+    look(STAT),
+  ],
+  pets: [
+    { name: 'title', selector: text },
+    { list: 'pets', scope: 'pet', blank: () => ({}), item: [
+      { name: 'name', selector: text },
+      { name: 'icon_or_picture', selector: text },
+      { name: 'last_fed_entity', selector: entity('sensor', 'input_datetime', 'button', 'input_button', 'event') },
+      { name: 'visits_entity', selector: entity('sensor', 'counter') },
+      { name: 'weight_entity', selector: entity('sensor') },
+      { fields: askedActionFields('feed_action', 'feed_confirmation') },
+      ACTIONS,
+    ] },
+    { name: 'overdue_after', selector: number(0, 1000, 0.5, 'h'), default: 12 },
+    { fields: askedActionFields('feed_all_action', 'feed_all_confirmation') },
+    { group: 'litter', nest: 'litter', content: [
+      { name: 'level_entity', selector: entity('sensor', 'number') },
+      { name: 'low_below', selector: number(0, 100, 1, '%'), default: 20 },
+      { name: 'drawer_entity', selector: entity('sensor', 'number') },
+      { name: 'full_above', selector: number(0, 100, 1, '%'), default: 80 },
+      { name: 'status_entity', selector: entity() },
+    ] },
+    look(MUSIC),
+  ],
+  people: [
+    { name: 'title', selector: text },
+    { name: 'layout', selector: select('people_layout'), default: 'row' },
+    { list: 'people', scope: 'person', blank: () => ({}), item: [
+      { name: 'entity', selector: entity('person', 'device_tracker') }, { name: 'name', selector: text }, { name: 'picture', selector: text },
+      { name: 'room_entity', selector: entity('sensor', 'input_select', 'input_text') },
+      { name: 'battery_entity', selector: entity('sensor') },
+      { fields: askedActionFields('find_action', 'find_confirmation') },
+      ACTIONS,
+    ] },
+    { name: 'battery_warn_below', selector: number(0, 100, 1, '%'), default: 20 },
+    look(MUSIC),
+  ],
+  workout: [
+    { name: 'status_entity', selector: entity() },
+    { name: 'name', selector: text },
+    { name: 'speed_entity', selector: entity('sensor', 'number') },
+    { name: 'distance_entity', selector: entity('sensor') },
+    { name: 'steps_entity', selector: entity('sensor') },
+    { name: 'time_entity', selector: entity('sensor', 'timer') },
+    { name: 'target_speed_entity', selector: entity('number', 'input_number') },
+    { name: 'speed_presets', selector: { select: { multiple: true, custom_value: true, mode: 'dropdown', options: ['1', '1.5', '2', '2.5', '3', '4', '5', '6'] } },
+      get: (d) => d.speed_presets?.map?.(String),
+      set: (d, v?: string[]) => setKey(d, 'speed_presets', (v ?? []).map((n) => Number(String(n).replace(',', '.'))).filter((n) => Number.isFinite(n))) },
+    { name: 'speed_step', selector: number(0.1, 10, 0.1) },
+    ...runs('start_action', 'pause_action', 'stop_action', 'reconnect_action'),
+    { name: 'hide_when_idle', selector: bool, default: true },
+    { condition: 'show_when' }, { condition: 'running_when' }, { condition: 'paused_when' },
+    ACTIONS,
+    look(MUSIC),
+  ],
+  screensaver: [
+    { name: 'idle_seconds', selector: number(5, 86_400, 5, 's'), default: 120 },
+    { name: 'dim', selector: { number: { min: 0, max: 1, step: 0.01, mode: 'slider' } }, default: 0.94 },
+    { name: 'shift_seconds', selector: number(0, 86_400, 5, 's'), default: 60 },
+    timeFormat,
+    { name: 'show_date', selector: bool, default: true },
+    { name: 'media_player', selector: entity('media_player') },
+    CHIPS,
+    { condition: 'sleep_when' }, { condition: 'wake_when' }, { condition: 'pause_when' },
+    { name: 'pause_on_popup', selector: bool, default: false },
+    ...runs('on_sleep_action', 'on_wake_action'),
+    look(MUSIC),
   ],
 };
