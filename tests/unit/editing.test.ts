@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { COLUMN_FIELDS, CONDITION_FIELDS, SPECS, type Field } from '../../src/editor/specs.ts';
+import { applyForm, deepEqual, fromRows, moveItem, readField, setKey, toRows, type FormField } from '../../src/lib/editing.ts';
+import type { CardKind } from '../../src/lib/validate.ts';
+import { en, fieldText } from '../../src/strings/en.ts';
+// @ts-expect-error plain JavaScript
+import { tablet } from '../../demo/layouts.js';
+
+type Obj = Record<string, any>;
+const form = (fields: Field[], data: Obj): FormField[] => fields.flatMap((f) => ('selector' in f ? [f] : 'fields' in f ? f.fields(data) : []));
+const show = (fields: FormField[], data: Obj) => Object.fromEntries(fields.map((f) => [f.name, readField(f, data)]));
+
+/** Every form of an editor with the part of the config it edits. */
+function walk(fields: Field[], data: Obj, scope: string, visit: (fields: FormField[], data: Obj, scope: string) => void) {
+  visit(form(fields, data), data, scope);
+  for (const f of fields) {
+    if ('list' in f) for (const item of data[f.list]?.length ? data[f.list] : [f.blank()]) walk(f.item, item, f.scope, visit);
+    if ('group' in f) walk(f.content, f.nest ? data[f.nest] ?? {} : data, scope, visit);
+    if ('condition' in f) for (const row of toRows(data[f.condition]).rows) if (!row.any && !row.all) walk(CONDITION_FIELDS, row, 'condition', visit);
+  }
+}
+
+const cards: Obj[] = [tablet.header, ...tablet.columns.flatMap((c: Obj) => c.cards), tablet];
+const kindOf = (c: Obj) => c.type.replace(/^custom:shrumslab-/, '').replace(/-card$/, '') as CardKind;
+
+test('every field of every editor has a label and a helper text', () => {
+  const everything = { accent: [1, 2, 3], goal_color: [1, 2, 3], confirmation: true, tap_action: { action: 'toggle', confirmation: true }, hold_action: { action: 'toggle' }, double_tap_action: { action: 'url' } };
+  const check = (fields: FormField[], _d: Obj, scope: string) => {
+    for (const f of fields) {
+      const [label, helper] = fieldText(scope, f.label ?? f.name);
+      assert.ok(label && label !== f.name && helper, `${scope}.${f.label ?? f.name}`);
+    }
+  };
+  for (const [kind, fields] of Object.entries(SPECS)) walk(fields, everything, kind, check);
+  walk(CONDITION_FIELDS, {}, 'condition', check);
+  walk(COLUMN_FIELDS, {}, 'panel-layout', check);
+  for (const spec of Object.values(SPECS)) {
+    for (const f of spec) {
+      const key = 'list' in f ? f.list : 'condition' in f ? f.condition : 'group' in f ? f.group : '';
+      if (key) assert.ok((en.editor as Obj)[key], key);
+    }
+  }
+});
+
+test('opening an editor and changing nothing changes nothing', () => {
+  for (const config of cards) {
+    walk(SPECS[kindOf(config)], config, kindOf(config), (fields, data) => assert.equal(applyForm(fields, data, show(fields, data)), data));
+  }
+});
+
+test('an edit keeps unknown keys and every other option', () => {
+  const config = { type: 'custom:shrumslab-tile-grid-card', columns: 3, grid_options: { columns: 6 }, my_key: [1], include: { label: 'one_label' } };
+  const fields = form(SPECS['tile-grid'], config);
+  const next = applyForm(fields, config, { ...show(fields, config), title: 'Lights' });
+  assert.deepEqual(next, { ...config, title: 'Lights' });
+  assert.deepEqual(applyForm(fields, next, { ...show(fields, next), title: '' }), config);
+  assert.deepEqual(applyForm(fields, config, { ...show(fields, config), columns: 'auto' }).columns, 'auto');
+  assert.ok(!('columns' in applyForm(fields, config, { ...show(fields, config), columns: '2' })), 'the default is left out');
+});
+
+test('actions: "ask first" reads and writes the confirmation', () => {
+  const item = (SPECS['tile-grid'].find((f) => 'list' in f && f.list === 'tiles') as any).item as Field[];
+  const actions = (item.find((f) => 'group' in f) as any).content as Field[];
+  const edit = (data: Obj, change: Obj) => { const f = form(actions, data); return applyForm(f, data, { ...show(f, data), ...change }); };
+  const on = edit({ entity: 'lock.front_door', tap_action: { action: 'toggle' } }, { tap_action__confirm: true });
+  assert.deepEqual(on.tap_action, { action: 'toggle', confirmation: true });
+  const text = edit(on, { tap_action__text: 'Unlock?' });
+  assert.deepEqual(text.tap_action.confirmation, { text: 'Unlock?' });
+  assert.deepEqual(edit(text, { tap_action__text: '' }).tap_action.confirmation, true);
+  assert.deepEqual(edit(text, { tap_action__confirm: false }).tap_action, { action: 'toggle' });
+  assert.ok(!form(actions, {}).some((f) => f.name.endsWith('__confirm')), 'nothing to confirm by default');
+});
+
+test('conditions round-trip however they were written', () => {
+  const one = { state: 'on' };
+  const two = { entity: 'lock.front_door', state: 'unlocked' };
+  assert.deepEqual(fromRows(toRows(one)), one);
+  assert.deepEqual(fromRows(toRows({ any: [one, two] })), { any: [one, two] });
+  assert.deepEqual(fromRows(toRows({ all: [one, two] })), { all: [one, two] });
+  assert.deepEqual(fromRows(toRows([one, two])), { all: [one, two] });
+  const clever = { any: [one], all: [two] };
+  assert.deepEqual(fromRows(toRows(clever)), clever);
+  const outer = { entity: 'sensor.x', any: [one, two] };
+  assert.deepEqual(fromRows(toRows(outer)), outer);
+  assert.equal(fromRows({ mode: 'any', rows: [], rest: {} }), undefined);
+});
+
+test('helpers', () => {
+  assert.deepEqual(moveItem([1, 2, 3], 0, 1), [2, 1, 3]);
+  assert.deepEqual(moveItem([1, 2], 0, -1), [1, 2]);
+  assert.deepEqual(setKey({ a: 1, b: 2 }, 'a', undefined), { b: 2 });
+  assert.deepEqual(setKey({ a: 1 }, 'a', 0), { a: 0 });
+  assert.ok(deepEqual({ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] }));
+  assert.ok(!deepEqual([], {}));
+});

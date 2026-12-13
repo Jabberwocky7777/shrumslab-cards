@@ -1,0 +1,57 @@
+name: Bug report
+description: Something in a card doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Please don't paste real entity ids, names, URLs or screenshots of your own home.**
+        Use generic ones such as `light.kitchen`. For a security problem, use the Security tab instead.
+  - type: dropdown
+    id: card
+    attributes:
+      label: Which card?
+      multiple: true
+      options: [Now Playing, Stat Bars, Tile Grid, Status Bar, Mini Tile, Attention, Panel Layout]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown in the browser console as `SHRUMSLAB-CARDS x.y.z`, or in HACS.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: ha-version
+    attributes:
+      label: Home Assistant version
+      placeholder: 2026.12.0
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Where does it happen?
+      placeholder: Fire 7 tablet, iOS app, desktop browser, visual editor...
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: The card's YAML
+      description: With made-up entity ids.
+      render: yaml
+  - type: textarea
+    id: console
+    attributes:
+      label: Browser console errors
+      description: Anything red in the console (leave out hostnames and entity ids).
+      render: text

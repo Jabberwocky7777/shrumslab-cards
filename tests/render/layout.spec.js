@@ -1,0 +1,101 @@
+// The layout card and the demo dashboards built from all seven cards.
+import { expect, test } from '@playwright/test';
+import { mount, open, set } from './helpers.js';
+
+const box = (height) => ({ type: 'markdown', content: 'x', height });
+const state = (page) => page.evaluate(() => {
+  const { card } = window.__test;
+  const rect = card.getBoundingClientRect();
+  const columns = [...card.shadowRoot.querySelectorAll('.column')].map((c) => c.getBoundingClientRect());
+  return {
+    bottom: rect.bottom, width: rect.width, scale: Number(card.style.getPropertyValue('--shrum-scale')), scroll: document.documentElement.scrollWidth,
+    lefts: columns.map((c) => Math.round(c.left)), widths: columns.map((c) => Math.round(c.width)), bottoms: columns.map((c) => c.bottom),
+  };
+});
+
+test('the demo dashboard fits the screen, whatever happens on it', async ({ page }, info) => {
+  const clean = await open(page, '/demo/tablet.html');
+  const height = page.viewportSize().height;
+  const tablet = info.project.name === 'tablet';
+  await expect(page.locator('shrumslab-stat-bars-card .day')).toHaveCount(7);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: info.outputPath('demo.png'), fullPage: true });
+  const calm = await state(page);
+  expect(calm.scroll).toBe(page.viewportSize().width);
+  expect(new Set(calm.lefts).size).toBe(tablet ? 3 : 1);
+  if (tablet) expect(Math.max(...calm.bottoms)).toBeLessThanOrEqual(height);
+
+  // a bad day: three warnings push the middle column past the bottom of the screen
+  await set(page, 'binary_sensor.back_window', 'on');
+  await set(page, 'sensor.offline_devices', '2 offline: Heater (24h), Plug (3h)');
+  await set(page, 'lock.front_door', 'unlocked');
+  await expect(page.locator('shrumslab-attention-card .item')).toHaveCount(3);
+  await expect(page.locator('.chip.warn')).toHaveText('Front Door Unlocked');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: info.outputPath('demo-busy.png'), fullPage: true });
+  const busy = await state(page);
+  if (tablet) {
+    expect(busy.scale).toBeLessThan(1);
+    expect(Math.max(...busy.bottoms)).toBeLessThanOrEqual(height + 1);
+    expect(busy.bottom).toBeLessThanOrEqual(height + 1);
+    expect(busy.width).toBe(1024);
+  } else expect(busy.scale).toBe(1);
+
+  // and back to full size when it is over
+  await set(page, 'binary_sensor.back_window', 'off');
+  await set(page, 'sensor.offline_devices', 'None');
+  await set(page, 'lock.front_door', 'locked');
+  await expect.poll(async () => (await state(page)).scale).toBe(1);
+  clean();
+});
+
+test('the phone dashboard', async ({ page }, info) => {
+  const clean = await open(page, '/demo/tablet.html?layout=phone');
+  await expect(page.locator('shrumslab-tile-grid-card .tile')).toHaveCount(4);
+  await page.screenshot({ path: info.outputPath('phone.png'), fullPage: true });
+  expect((await state(page)).scroll).toBe(page.viewportSize().width);
+  clean();
+});
+
+test.describe('layout card', () => {
+  let clean;
+  test.beforeEach(async ({ page }) => { clean = await open(page); });
+  test.afterEach(() => clean());
+
+  test('weights, max_height, fit: false and stack_below', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 600 });
+    const columns = [{ weight: 2, cards: [box(400)] }, { weight: 1, cards: [box(200), box(188)] }];
+    await mount(page, 'panel-layout', { columns, max_height: 208, padding: 0 });
+    await expect.poll(async () => (await state(page)).scale).toBeCloseTo(0.52, 1);
+    const { widths } = await state(page);
+    expect(widths[0] / widths[1]).toBeCloseTo(2, 1);
+    await mount(page, 'panel-layout', { columns, max_height: 208, fit: false });
+    await expect.poll(async () => (await state(page)).scale).toBe(1);
+    await mount(page, 'panel-layout', { columns, stack_below: 2000 });
+    await expect.poll(async () => new Set((await state(page)).lefts).size).toBe(1);
+  });
+
+  test('pop-ups are on the page outside the scaled part, and a broken card only breaks itself', async ({ page }) => {
+    await mount(page, 'panel-layout', { columns: [{ cards: [{ type: 'custom:not-installed' }, box(50)] }], extra_cards: [{ type: 'markdown', content: 'pop-up' }] });
+    await expect(page.locator('.extra hui-markdown-card')).toHaveText('pop-up');
+    await expect(page.locator('.inner hui-markdown-card')).toBeVisible();
+    await expect(page.locator('.inner .error-card')).toHaveText('Unknown type: custom:not-installed');
+    expect(await page.locator('.extra').evaluate((e) => e.offsetHeight)).toBe(0);
+  });
+
+  test('changing one card keeps the elements of the others', async ({ page }) => {
+    const kept = await page.evaluate(async () => {
+      const config = (title) => ({ type: 'custom:shrumslab-panel-layout', columns: [{ cards: [{ type: 'custom:shrumslab-mini-tile-card', name: 'A' }, { type: 'custom:shrumslab-mini-tile-card', name: title }] }] });
+      await window.mount(config('B'));
+      const { card } = window.__test;
+      const wait = () => new Promise((r) => { setTimeout(r, 50); });
+      await wait();
+      const before = [...card.shadowRoot.querySelectorAll('shrumslab-mini-tile-card')];
+      card.setConfig(config('C'));
+      await wait();
+      const after = [...card.shadowRoot.querySelectorAll('shrumslab-mini-tile-card')];
+      return [before.length, after.length, before[0] === after[0], before[1] === after[1], after[1].shadowRoot.textContent.includes('C')];
+    });
+    expect(kept).toEqual([2, 2, true, false, true]);
+  });
+});

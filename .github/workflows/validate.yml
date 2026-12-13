@@ -1,0 +1,30 @@
+name: HACS validation
+
+# Checks the repository the way HACS does (hacs.json, description, topics, README, releases).
+# HACS looks for the built file in a release, so there is nothing to validate before the first one.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hacs:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Is there a release yet?
+        id: releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq length)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          if [ "$count" = 0 ]; then echo "::notice::Skipped: HACS can only validate this repository once it has a release."; fi
+
+      - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
+        if: steps.releases.outputs.count != '0'
+        with:
+          category: plugin

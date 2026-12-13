@@ -1,0 +1,55 @@
+// The README's pictures, taken from the made-up home of the test harness: npm run screenshots
+import { spawn } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
+import { chromium } from '@playwright/test';
+
+const PORT = 4180;
+const BASE = `http://127.0.0.1:${PORT}`;
+const OUT = 'docs/images';
+
+const EDITORS = {
+  'now-playing-card': { entity: 'media_player.living_room_speaker', speaker_name: 'Living Room', show_up_next: true },
+  'stat-bars-card': { entity: 'sensor.steps_today', name: 'Steps', goal: 8000, secondary_entity: 'sensor.steps_week' },
+  'tile-grid-card': { title: 'Lights', tiles: [{ entity: 'light.living_room_lamp', name: 'Lamp' }, { entity: 'light.kitchen' }] },
+  'status-bar-card': { weather: 'weather.home', chips: [{ entity: 'lock.front_door', icon: 'mdi:lock', text: '{name} {state}', warn_when: { state: 'unlocked' } }] },
+  'mini-tile-card': { entity: 'climate.living_room', show_buttons: true },
+  'attention-card': { items: [{ entity: 'binary_sensor.back_window', when: { state: 'on' }, text: '{name} is open', severity: 'warn' }] },
+  'panel-layout': {
+    header: { type: 'custom:shrumslab-status-bar-card' },
+    columns: [{ weight: 1.25, cards: [{ type: 'custom:shrumslab-mini-tile-card', entity: 'climate.living_room' }] }, { weight: 1, cards: [] }],
+  },
+};
+
+const server = spawn(process.execPath, ['tests/harness/server.mjs'], { env: { ...process.env, PORT: String(PORT) }, stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise((resolve) => { server.stdout.once('data', resolve); });
+const browser = await chromium.launch();
+try {
+  await mkdir(OUT, { recursive: true });
+  const open = async (path, width, height) => {
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1.5, locale: 'en-US', timezoneId: 'UTC' });
+    const page = await context.newPage();
+    await page.clock.setFixedTime(new Date('2026-01-01T10:24:00Z'));
+    await page.goto(`${BASE}${path}`);
+    await page.waitForFunction(() => window.__test);
+    return page;
+  };
+  for (const [name, path, width, height] of [['tablet', '/demo/tablet.html', 1024, 600], ['phone', '/demo/tablet.html?layout=phone', 390, 844]]) {
+    const page = await open(path, width, height);
+    await page.locator('shrumslab-stat-bars-card .day').first().waitFor();
+    if (name === 'tablet') await page.evaluate(() => window.__test.hass.set('binary_sensor.back_window', 'on'));
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${OUT}/${name}.png` });
+  }
+  for (const [card, config] of Object.entries(EDITORS)) {
+    const page = await open('/tests/harness/', 520, 900);
+    await page.evaluate((c) => window.mountEditor(c), { type: `custom:shrumslab-${card}`, ...config });
+    await page.locator('ha-form').first().waitFor();
+    const row = page.locator('[data-list] .row .label').first();
+    if (await row.count()) await row.click();
+    await page.waitForTimeout(300);
+    await page.locator('#view').screenshot({ path: `${OUT}/editor-${card.replace('-card', '')}.png` });
+  }
+} finally {
+  await browser.close();
+  server.kill();
+}

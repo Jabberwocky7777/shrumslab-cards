@@ -1,0 +1,7 @@
+{
+  "name": "Shrumslab Cards",
+  "filename": "shrumslab-cards.js",
+  "render_readme": true,
+  "hide_default_branch": true,
+  "homeassistant": "2024.11.0"
+}
