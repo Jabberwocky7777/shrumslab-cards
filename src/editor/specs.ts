@@ -28,6 +28,9 @@ const select = (name: string) => ({
   select: { mode: 'dropdown', options: Object.entries(en.options[name]).map(([value, label]) => ({ value, label })) },
 });
 
+/** The icon picker shows the icon of the entity next to it until another one is chosen. */
+const iconOf = (key = 'entity'): FormField => ({ name: 'icon', selector: icon, context: { icon_entity: key } });
+
 const ACTIONS: Field = {
   group: 'actions',
   content: ['tap_action', 'hold_action', 'double_tap_action'].map((key) => ({ fields: actionFields(key) })),
@@ -63,7 +66,7 @@ export const CONDITION_FIELDS: Field[] = [
 export const COLUMN_FIELDS: Field[] = [{ name: 'weight', selector: number(0.5, 10, 0.1), default: 1 }];
 
 const CHIPS: Field = { list: 'chips', scope: 'chip', blank: () => ({}), item: [
-  { name: 'entity', selector: entity() }, { name: 'name', selector: text }, { name: 'text', selector: text }, { name: 'icon', selector: icon },
+  { name: 'entity', selector: entity() }, { name: 'name', selector: text }, { name: 'text', selector: text }, iconOf(),
   { condition: 'show_when' }, { condition: 'warn_when' }, { condition: 'highlight_when' }, ACTIONS,
 ] };
 const timeFormat: FormField = { name: 'time_format', selector: select('time_format'), ...asText('time_format') };
@@ -82,7 +85,8 @@ const securityRows = (list: string, domain: string): Field => ({ list, scope: 's
   { name: 'battery_entity', selector: { entity: { filter: { domain: 'sensor', device_class: 'battery' } } } }, ACTIONS,
 ] });
 
-const DOMAINS = ['light', 'switch', 'fan', 'input_boolean', 'media_player', 'cover', 'lock', 'climate', 'scene', 'script', 'binary_sensor'];
+const DOMAINS = ['light', 'switch', 'fan', 'input_boolean', 'media_player', 'cover', 'lock', 'climate', 'scene', 'script', 'binary_sensor',
+  'humidifier', 'water_heater', 'vacuum', 'lawn_mower', 'valve', 'siren', 'remote', 'automation', 'button', 'input_button', 'sensor', 'person', 'timer'];
 
 // The columns option is a number or "auto", which a dropdown can only give as text.
 const columnsField: FormField = {
@@ -130,7 +134,7 @@ export const SPECS: Record<CardKind, Field[]> = {
     { name: 'title', selector: text },
     columnsField,
     { list: 'tiles', scope: 'tile', blank: () => ({}), item: [
-      { name: 'entity', selector: entity() }, { name: 'name', selector: text }, { name: 'icon', selector: icon },
+      { name: 'entity', selector: entity() }, { name: 'name', selector: text }, iconOf(),
       { name: 'style', selector: select('style'), default: 'default' }, ACTIONS,
     ] },
     { group: 'include', nest: 'include', content: [
@@ -158,7 +162,7 @@ export const SPECS: Record<CardKind, Field[]> = {
     { name: 'entity', selector: entity() },
     { name: 'mode', selector: select('mode'), default: 'auto' },
     { name: 'name', selector: text },
-    { name: 'icon', selector: icon },
+    iconOf(),
     { name: 'show_buttons', selector: bool, default: false },
     { name: 'active_name', selector: text },
     { condition: 'active_when' },
@@ -170,7 +174,7 @@ export const SPECS: Record<CardKind, Field[]> = {
     { name: 'title', selector: text },
     { list: 'items', scope: 'item', blank: () => ({ severity: 'warn' }), item: [
       { name: 'entity', selector: entity() }, { condition: 'when' }, { name: 'text', selector: text },
-      { name: 'severity', selector: select('severity'), default: 'warn' }, { name: 'icon', selector: icon }, ACTIONS,
+      { name: 'severity', selector: select('severity'), default: 'warn' }, iconOf(), ACTIONS,
     ] },
     { name: 'show_when_empty', selector: bool, default: false },
     { name: 'empty_text', selector: text },
@@ -188,7 +192,7 @@ export const SPECS: Record<CardKind, Field[]> = {
   appliance: [
     { name: 'title', selector: text },
     { list: 'appliances', scope: 'appliance', blank: () => ({}), item: [
-      { name: 'status_entity', selector: entity() }, { name: 'name', selector: text }, { name: 'icon', selector: icon },
+      { name: 'status_entity', selector: entity() }, { name: 'name', selector: text }, iconOf('status_entity'),
       { name: 'remaining_entity', selector: entity('sensor', 'number', 'timer') },
       { name: 'end_time_entity', selector: entity('sensor', 'input_datetime', 'timer') },
       { name: 'progress_entity', selector: entity('sensor', 'number') },
@@ -286,7 +290,7 @@ export const SPECS: Record<CardKind, Field[]> = {
     { name: 'show', selector: select('show'), default: 'all' },
     { name: 'limit', selector: number(1, 500), default: 8 },
     { group: 'battery_include', nest: 'include', content: [...PLACES, { name: 'integration', selector: several(['matter', 'mobile_app', 'mqtt', 'zha', 'zwave_js']), ...asList('integration') }] },
-    { name: 'entities', selector: { entity: { multiple: true } } },
+    { name: 'entities', selector: { entity: { multiple: true, filter: { domain: ['sensor', 'binary_sensor', 'device_tracker', 'vacuum', 'lock', 'climate', 'remote'] } } } },
     { name: 'exclude', selector: { entity: { multiple: true } } },
     { name: 'warn_below', selector: number(0, 100, 1, '%'), default: 20 },
     { name: 'alert_below', selector: number(0, 100, 1, '%'), default: 10 },
@@ -302,7 +306,7 @@ export const SPECS: Record<CardKind, Field[]> = {
   modes: [
     { name: 'title', selector: text },
     { list: 'modes', scope: 'mode', blank: () => ({}), item: [
-      { name: 'entity', selector: entity() }, { name: 'name', selector: text }, { name: 'icon', selector: icon },
+      { name: 'entity', selector: entity() }, { name: 'name', selector: text }, iconOf(),
       { condition: 'active_when' }, { fields: confirmationFields }, ACTIONS,
     ] },
     { name: 'layout', selector: select('modes_layout'), default: 'row' },
@@ -313,14 +317,14 @@ export const SPECS: Record<CardKind, Field[]> = {
   climate: [
     { name: 'title', selector: text },
     { list: 'thermostats', scope: 'thermostat', blank: () => ({}), item: [
-      { name: 'entity', selector: entity('climate') }, { name: 'name', selector: text },
+      { name: 'entity', selector: entity('climate', 'water_heater') }, { name: 'name', selector: text },
       ...runs('fan_action'), { condition: 'fan_active_when' }, ACTIONS,
     ] },
     { name: 'show_modes', selector: bool, default: false },
     look(MUSIC),
   ],
   'camera-snapshot': [
-    { name: 'entity', selector: entity('camera') },
+    { name: 'entity', selector: entity('camera', 'image') },
     { name: 'name', selector: text },
     { name: 'show_name', selector: bool, default: true },
     { name: 'refresh_seconds', selector: number(5, 3600, 1, 's'), default: 10 },

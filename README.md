@@ -87,6 +87,21 @@ true for every custom card, so it pays to be careful with all of them:
 | Treadmill controls, only during a walk | [Workout](#workout) |
 | The driveway at a glance | [Camera Snapshot](#camera-snapshot) |
 
+## Which entities work
+
+| Card | Entities |
+| --- | --- |
+| Tile Grid, Mini Tile, Modes, Attention, chips | Any. Lights, switches, fans, helpers, players, scripts, scenes and buttons act on a tap; everything else opens its details |
+| Now Playing | `media_player`. Extra buttons for Music Assistant |
+| Stat Bars | `sensor`, `counter`, `number` and `input_number` with a number as state |
+| Climate | `climate`, `water_heater` |
+| Security | `lock`, `cover`, `binary_sensor`, `alarm_control_panel` |
+| Battery | Every `sensor` and `binary_sensor` of the class `battery`; others when you pick them |
+| Camera Snapshot | `camera`, `image` |
+| People | `person`, `device_tracker` |
+| Appliance, Pets, Workout | The sensors you pick; each field offers the kinds that fit |
+| Panel Layout | Any card, also from others |
+
 ## The cards
 
 Everything below can be set in the visual editor. The YAML is there if you prefer it. Options marked
@@ -382,6 +397,10 @@ items:
 A header and weighted columns of any cards, made for a view of the type **Panel (single card)**. When the cards are
 taller than the screen it makes everything a little smaller, so a wall tablet never has to scroll. On a narrow
 screen the columns go under each other and the page scrolls as usual.
+
+**To edit it**, open the dashboard's edit mode. Every card has a pencil that opens its own editor, pop-ups included, and *Edit layout* at
+the top opens the layout itself, to add, move or remove cards. Before Home Assistant 2026.12 each pencil opens the layout. In a
+sections view the layout has one pencil, like any card: its cards are tabs in the editor.
 
 Its editor has Home Assistant's own card picker and card editors inside. A card without a visual editor is edited
 as YAML, and only that card.
@@ -728,7 +747,7 @@ Every battery in your home, lowest first. Without any options it finds them by i
 | `show` | `all` | `all`, or only the `low` ones |
 | `limit` | `8` | Rows before the *Show all* button |
 | `include` | every battery | Filters: `area`, `floor`, `label` and `integration` (such as `zha`). A battery must match all that are set |
-| `entities` | none | Batteries to show whatever the filters say. Without `include` only these are shown |
+| `entities` | none | Batteries to show whatever the filters say, also entities with a battery level in their attributes, such as a vacuum. Without `include` only these are shown |
 | `exclude` | none | Batteries to leave out |
 | `warn_below`, `alert_below` | `20`, `10` | Limits in percent |
 | `overrides` | none | Other limits for a kind of device: a list of `domain`, `warn_below` and `alert_below` |
@@ -810,7 +829,7 @@ Thermostats in rows: temperature, humidity, what they do and where they go. Warm
 
 | Option of a thermostat | Default | What it does |
 | --- | --- | --- |
-| `entity` | *required* | A `climate` entity |
+| `entity` | *required* | A thermostat (`climate`) or `water_heater` |
 | `name` | of the entity | Name |
 | `fan_action` | none | [Action](#actions) of a fan button |
 | `fan_active_when` | none | [Condition](#conditions) that lights the fan button |
@@ -844,7 +863,7 @@ A still picture of a camera that refreshes itself, for tablets that are too slow
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `entity` | *required* | A `camera` |
+| `entity` | *required* | A `camera` or `image` |
 | `name` | of the camera | Name |
 | `show_name` | `true` | Show it in the corner |
 | `refresh_seconds` | `10` | Seconds between pictures, 5 or more |

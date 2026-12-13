@@ -1,5 +1,6 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { ShrumCard, firstEntities } from '../base/card-base.ts';
+import { entityIcon } from '../base/entity-icon.ts';
 import { gestures } from '../base/gestures.ts';
 import { Pending, nudged } from '../base/pending.ts';
 import { tokens } from '../base/styles.ts';
@@ -8,7 +9,6 @@ import { formatNumber, formatState, isUnavailable, nameOf } from '../lib/format.
 import { miniTileActions, miniTileMode } from '../lib/mini-tile.ts';
 import type { Hass, HassEntity, MiniTileConfig } from '../lib/types.ts';
 import { t } from '../strings/index.ts';
-import { iconFor } from './tile-grid.ts';
 
 export class MiniTileCard extends ShrumCard<MiniTileConfig> {
   static override kind = 'mini-tile' as const;
@@ -59,7 +59,7 @@ export class MiniTileCard extends ShrumCard<MiniTileConfig> {
     const sub = away ? t('unavailable') : mode === 'generic' ? formatState(entity, hass) : '';
     return html`<ha-card class="${active ? 'active' : ''} ${away ? 'away' : ''}">
       <button class="main row" ${gestures({ entity: config.entity, hass, actions: miniTileActions(config) })}>
-        <ha-icon icon=${config.icon || (config.entity ? iconFor(hass, config.entity) : 'mdi:gesture-tap')}></ha-icon>
+        ${entityIcon(hass, config.entity, config.icon || (config.entity ? undefined : 'mdi:gesture-tap'))}
         <span class="text"><span class="name">${name}</span>${sub ? html`<span class="sub ellipsis">${sub}</span>` : nothing}</span>
       </button></ha-card>`;
   }
@@ -71,7 +71,7 @@ export class MiniTileCard extends ShrumCard<MiniTileConfig> {
     ha-card { display: flex; align-items: center; height: 64px; border-radius: 16px; }
     .main { flex: 1; min-width: 0; height: 100%; padding: 0 14px; }
     .row { display: flex; align-items: center; gap: 12px; --mdc-icon-size: 24px; }
-    .row ha-icon { flex: none; color: var(--_muted); }
+    .row .icon { flex: none; color: var(--_muted); }
     .text { min-width: 0; }
     .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; line-height: 1.2; }
     .temperature { display: block; font-size: 24px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
@@ -79,7 +79,7 @@ export class MiniTileCard extends ShrumCard<MiniTileConfig> {
     .sub { display: block; font-size: 13px; color: var(--_muted); }
     .nudge { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: 8px; border-radius: 12px; background: var(--_button); --mdc-icon-size: 20px; }
     .active { background: var(--_accent, var(--_music)); color: var(--_on-accent); }
-    .active ha-icon, .active .sub { color: inherit; }
+    .active .icon, .active .sub { color: inherit; }
     .away { opacity: 0.55; }
   `];
 }

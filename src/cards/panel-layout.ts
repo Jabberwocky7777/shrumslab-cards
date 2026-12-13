@@ -5,8 +5,9 @@ import { validate } from '../lib/validate.ts';
 import { tokens } from '../base/styles.ts';
 import { t } from '../strings/index.ts';
 import { ExtraCard } from './extra-card.ts';
+import { nestedCard, type CardElement } from './nested-card.ts';
 
-type CardElement = HTMLElement & Record<string, any>;
+type Path = (string | number)[];
 
 /**
  * Columns of other cards for a fixed-size screen. Not a ShrumCard: its children need every `hass`,
@@ -105,10 +106,11 @@ export class PanelLayoutCard extends LitElement {
   }
 
   private createCard(config: CardConfig): CardElement {
-    const card = this.helpers!.createCardElement(config) as CardElement;
+    const card = nestedCard(config, this._hass, this.preview, (c) => this.helpers!.createCardElement(c));
     card.__shrumConfig = config;
     card.hass = this._hass;
     if (this.preview) card.preview = true;
+    if (card.localName === 'hui-card') return card;
     // Home Assistant asks for a new element when a custom card's code arrives late
     card.addEventListener('ll-rebuild', (e) => {
       e.stopPropagation();
@@ -130,7 +132,10 @@ export class PanelLayoutCard extends LitElement {
     window.addEventListener('resize', this.resized);
     this.observer = new ResizeObserver(this.resized);
     this.observer.observe(this);
-    if (this.hasUpdated) this.observeContent();
+    if (this.hasUpdated) {
+      this.observeContent();
+      this.requestUpdate(); // edit mode puts the card in another place
+    }
   }
 
   override disconnectedCallback(): void {
@@ -186,18 +191,47 @@ export class PanelLayoutCard extends LitElement {
     return window.innerHeight - Math.max(0, outer.getBoundingClientRect().top + window.scrollY);
   }
 
+  /**
+   * Where this card is in the dashboard, while it can be edited there. In a panel, masonry or
+   * sidebar view Home Assistant puts `hui-card-options` around a card; it knows the path.
+   */
+  private get place(): Path | undefined {
+    const path = this.preview ? this.closest<CardElement>('hui-card-options')?.path : undefined;
+    return Array.isArray(path) ? path : undefined;
+  }
+
+  /** Opens Home Assistant's editor for this card, or for one of the cards in it. */
+  private edit(...inside: Path) {
+    const place = this.place;
+    if (!place) return;
+    // older versions know a card by two numbers, and cannot reach a card inside another
+    const path = place.some((part) => typeof part === 'string') ? [...place, ...inside] : place;
+    this.dispatchEvent(new CustomEvent('ll-edit-card', { bubbles: true, composed: true, detail: { path } }));
+  }
+
+  /** In edit mode a card does nothing but open its editor, as in the sections view. */
+  private editable(card: CardElement, editing: boolean, ...inside: Path) {
+    if (!editing) return card;
+    const type = String(card.__shrumConfig?.type ?? '').replace(/^custom:/, '');
+    const name = window.customCards?.find((c) => c.type === type)?.name ?? type;
+    return html`<div class="cell"><div inert>${card}</div>
+      <button class="edit" aria-label="${t('edit')} ${name}" title="${t('edit')} ${name}" @click=${() => this.edit(...inside)}><ha-icon icon="mdi:pencil"></ha-icon></button></div>`;
+  }
+
   protected override render() {
     if (!this.config) return nothing;
+    const editing = Boolean(this.place);
     const columns = this.config.columns ?? [];
     const gap = cssLength(this.config.gap, '14px');
     const padding = cssLength(this.config.padding, '8px 12px');
     const empty = !this.header && !this.columns.some((c) => c.length);
-    return html`<div class="outer"><div class="inner ${this.stacked ? 'stacked' : ''}" style="padding: ${padding}; --gap: ${gap}">
-        ${this.header ? html`<div class="header">${this.header}</div>` : nothing}
+    return html`${editing ? html`<button class="edit-layout" @click=${() => this.edit()}><ha-icon icon="mdi:pencil"></ha-icon>${t('edit_layout')}</button>` : nothing}
+      <div class="outer"><div class="inner ${this.stacked ? 'stacked' : ''}" style="padding: ${padding}; --gap: ${gap}">
+        ${this.header ? html`<div class="header">${this.editable(this.header, editing, 'header')}</div>` : nothing}
         ${empty && this.preview ? html`<div class="hint">${t('empty_layout')}</div>` : nothing}
-        <div class="columns">${this.columns.map((cards, i) => html`<div class="column" style="flex-grow: ${Number(columns[i]?.weight) || 1}">${cards}</div>`)}</div>
+        <div class="columns">${this.columns.map((cards, i) => html`<div class="column" style="flex-grow: ${Number(columns[i]?.weight) || 1}">${cards.map((card, j) => this.editable(card, editing, 'columns', i, 'cards', j))}</div>`)}</div>
       </div></div>
-      <div class="extra">${this.extra}</div>`;
+      <div class="extra ${this.preview ? 'shown' : ''}">${this.extra.map((card, i) => this.editable(card, editing, 'extra_cards', i))}</div>`;
   }
 
   getCardSize(): number { return 12; }
@@ -214,5 +248,13 @@ export class PanelLayoutCard extends LitElement {
     .stacked .column { flex: none; }
     /* pop-ups position themselves; as empty boxes they take no room */
     .extra { height: 0; }
+    /* while editing they are drawn in the page, and must not cover what is below */
+    .extra.shown { height: auto; }
+    .header > :not([hidden]), .column > :not([hidden]), .cell > div > :not([hidden]) { display: block; }
+    .cell { position: relative; min-height: 48px; }
+    .edit { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; border: 1px dashed var(--_muted); border-radius: var(--_radius); }
+    .edit ha-icon { position: absolute; top: 4px; right: 4px; padding: 10px; border-radius: 50%; background: var(--_text); color: var(--_page); --mdc-icon-size: 20px; }
+    .edit:hover { background: rgba(127, 127, 127, 0.25); }
+    .edit-layout { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 8px 12px 0; padding: 0 16px; border-radius: 99px; background: var(--_text); color: var(--_page); font-weight: 600; --mdc-icon-size: 20px; }
   `];
 }

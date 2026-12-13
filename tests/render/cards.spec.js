@@ -19,6 +19,7 @@ test('every card is in the picker, with a preview made from real entities', asyn
       await new Promise((r) => { setTimeout(r, 80); });
       return { stub: JSON.stringify(stub), height: window.__test.card.offsetHeight, columns: window.__test.card.getGridOptions().columns };
     }, type);
+    expect(await page.evaluate((tag) => window.customCards.find((c) => c.type === tag).getEntitySuggestion(window.__test.hass, 'sensor.gone'), type)).toBe(null);
     if (type === 'shrumslab-battery-card') expect(await page.locator('.row').count()).toBeGreaterThan(0); // finds them by itself
     else expect(result.stub, type).toMatch(/"[a-z_]+\.[a-z_]+"/);
     expect(result.height, type).toBeGreaterThan(30);
@@ -161,6 +162,15 @@ test.describe('tile grid', () => {
     await expect(page.locator('.tile')).toHaveCount(3);
     expect(await page.locator('.grid').nth(1).locator('.tile').evaluateAll((all) => new Set(all.map((x) => x.offsetLeft)).size)).toBe(2);
   });
+});
+
+test('an entity without an icon gets the one Home Assistant shows for it', async ({ page }) => {
+  await page.evaluate(() => {
+    customElements.define('ha-state-icon', class extends HTMLElement { set stateObj(s) { this.textContent = s.attributes.device_class; } });
+  });
+  await mount(page, 'tile-grid-card', { tiles: [{ entity: 'binary_sensor.back_window' }, { entity: 'binary_sensor.back_window', icon: 'mdi:star' }] });
+  await expect(page.locator('ha-state-icon')).toHaveText('window');
+  await expect(page.locator('.tile ha-icon')).toHaveCount(1);
 });
 
 test.describe('status bar', () => {

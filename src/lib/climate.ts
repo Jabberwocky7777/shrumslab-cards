@@ -1,5 +1,6 @@
 // What a thermostat shows and how its buttons change it, for one target and for a low and a high one.
 import { nudged } from '../base/pending.ts';
+import { domainOf } from './actions.ts';
 import { UNAVAILABLE } from './format.ts';
 import type { HassEntity } from './types.ts';
 
@@ -20,7 +21,7 @@ export function climateView(entity: HassEntity | undefined): ClimateView {
     humidity: number(a.current_humidity),
     action: typeof a.hvac_action === 'string' && a.hvac_action !== 'off' ? a.hvac_action : undefined,
     ends: entity.state === 'off' ? [] : has('temperature') ? ['temperature'] : range.every(has) ? range : [],
-    modes: Array.isArray(a.hvac_modes) ? a.hvac_modes.map(String) : [],
+    modes: (Array.isArray(a.hvac_modes) ? a.hvac_modes : Array.isArray(a.operation_list) ? a.operation_list : []).map(String),
   };
 }
 
@@ -37,3 +38,9 @@ export function nudgeEnd(entity: HassEntity, end: End, direction: number, now: (
 /** Home Assistant wants both ends of a range, also when one has changed. */
 export const temperatureData = (entity: HassEntity, end: End, now: (end: End) => number): Record<string, unknown> =>
   ({ entity_id: entity.entity_id, ...(end === 'temperature' ? { temperature: now(end) } : { target_temp_low: now('target_temp_low'), target_temp_high: now('target_temp_high') }) });
+
+/** The service that picks a mode. A water heater calls it an operation mode. */
+export const modeCall = (entity: HassEntity, mode: string): [string, string, Record<string, unknown>] =>
+  (domainOf(entity.entity_id) === 'water_heater'
+    ? ['water_heater', 'set_operation_mode', { entity_id: entity.entity_id, operation_mode: mode }]
+    : ['climate', 'set_hvac_mode', { entity_id: entity.entity_id, hvac_mode: mode }]);

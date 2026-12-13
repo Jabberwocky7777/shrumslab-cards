@@ -50,7 +50,9 @@ export function batteryRows(hass: Hass, batteries: Battery[]): BatteryRow[] {
       const low = entity.state === 'on';
       return { ...battery, entity, binary: low ? 'low' : 'ok', tone: low ? 'alert' : 'calm', away: false };
     }
-    const level = entity.state === '' ? NaN : Number(entity.state);
+    // a phone or vacuum chosen by hand holds its level in an attribute
+    const value = domainOf(battery.id) === 'sensor' ? entity.state : entity.attributes.battery_level ?? entity.attributes.battery ?? '';
+    const level = value === '' ? NaN : Number(value);
     if (!Number.isFinite(level)) return { ...battery, entity, tone: 'calm', away: true };
     return { ...battery, entity, level, tone: level < battery.alert ? 'alert' : level < battery.warn ? 'warn' : 'calm', away: false };
   });

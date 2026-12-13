@@ -202,6 +202,17 @@ define('hui-card', class extends HTMLElement {
   }
 });
 
+/** What a panel or masonry view puts around a card in edit mode: the card, with a bar below it. */
+define('hui-card-options', class extends HTMLElement {
+  wrap(row) {
+    const slot = el('div', { className: 'card' });
+    slot.append(document.createElement('slot'));
+    this.attachShadow({ mode: 'open' }).append(slot, el('div', { className: 'bar', textContent: 'Edit', style: 'height: 59px' }));
+    this.append(row);
+    return this;
+  }
+});
+
 const parentOrHost = (node) => node.parentElement ?? node.getRootNode().host;
 
 /**

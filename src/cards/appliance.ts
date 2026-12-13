@@ -114,7 +114,7 @@ export class ApplianceCard extends ShrumCard<ApplianceCardConfig> {
   }
 
   override getCardSize(): number { return this.hidden ? 0 : 3; }
-  getGridOptions() { return { columns: 12, rows: 'auto', min_columns: 4 }; }
+  getGridOptions() { return { columns: 12, rows: 'auto', min_columns: 6 }; }
 
   static override styles = [tokens, css`
     :host { --_a: var(--_accent, var(--_stat)); }
