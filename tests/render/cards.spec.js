@@ -8,7 +8,7 @@ test.afterEach(() => clean());
 
 test('every card is in the picker, with a preview made from real entities', async ({ page }) => {
   const list = await page.evaluate(() => window.customCards);
-  expect(list).toHaveLength(17);
+  expect(list).toHaveLength(18);
   // Home Assistant shows the previews in an inert box
   await page.evaluate(() => { document.getElementById('view').inert = true; });
   for (const { type, name, description, preview, documentationURL } of list) {
@@ -40,7 +40,7 @@ test('every card survives an empty home and missing entities', async ({ page }) 
         card.setConfig({ type: `custom:${type}`, entity, weather: 'weather.gone', tiles: [{ entity }], chips: [{ entity }], items: [{ entity, when: { state: 'unavailable' } }],
           appliances: [{ status_entity: entity, error_entity: entity }], pets: [{ last_fed_entity: entity, weight_entity: entity }], litter: { level_entity: entity },
           people: [{ entity, room_entity: entity, battery_entity: entity }], status_entity: entity, speed_entity: entity, hide_when_idle: false,
-          locks: [{ entity }], modes: [{ entity }], thermostats: [{ entity }], entities: [entity], motion_entity: entity, activity_entity: entity });
+          locks: [{ entity }], modes: [{ entity }], thermostats: [{ entity }], entities: [entity], motion_entity: entity, activity_entity: entity, feed: { entity } });
         await card.updateComplete;
       }
       found[type] = card.shadowRoot.textContent;

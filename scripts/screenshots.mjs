@@ -7,18 +7,26 @@ const PORT = 4180;
 const BASE = `http://127.0.0.1:${PORT}`;
 const OUT = 'docs/images';
 
+const FEED = { entity: 'sensor.house_alerts', acknowledge_action: { action: 'perform-action', perform_action: 'script.alert_acknowledge', data: { id: '{id}' } } };
+const ALERTS = {
+  type: 'custom:shrumslab-panel-layout',
+  header: { type: 'custom:shrumslab-status-bar-card', weather: 'weather.home', chips: [{ type: 'feed', feed: FEED }] },
+  columns: [{ weight: 1.4, cards: [{ type: 'custom:shrumslab-attention-card', feed: FEED }] }, { cards: [{ type: 'custom:shrumslab-legend-card', feed: FEED }] }],
+};
+
 const EDITORS = {
   'now-playing-card': { entity: 'media_player.music_room', speaker_name: 'Living Room', show_up_next: true, show_queue: true, show_search: true },
   'stat-bars-card': { entity: 'sensor.steps_today', name: 'Steps', goal: 8000, secondary_entity: 'sensor.steps_week' },
   'tile-grid-card': { title: 'Lights', tiles: [{ entity: 'light.living_room_lamp', name: 'Lamp' }, { entity: 'light.kitchen' }] },
   'status-bar-card': { weather: 'weather.home', chips: [{ entity: 'lock.front_door', icon: 'mdi:lock', text: '{name} {state}', warn_when: { state: 'unlocked' } }] },
   'mini-tile-card': { entity: 'climate.living_room', show_buttons: true },
-  'attention-card': { items: [{ entity: 'binary_sensor.back_window', when: { state: 'on' }, text: '{name} is open', severity: 'warn' }] },
+  'attention-card': { items: [{ entity: 'binary_sensor.back_window', when: { state: 'on' }, text: '{name} is open', severity: 'warn' }], feed: FEED },
+  'legend-card': { entries: [{ color: [255, 0, 0], name: 'Red', meaning: 'A door is unlocked', effect: 'pulse' }, { color: [0, 110, 255], name: 'Blue', meaning: 'The laundry is done' }], layout: 'grid' },
   'appliance-card': { title: 'Laundry', appliances: [{ name: 'Washer', status_entity: 'sensor.washer_status', remaining_entity: 'sensor.washer_time_left' }, { name: 'Dryer', status_entity: 'sensor.dryer_status' }] },
   'pets-card': { pets: [{ name: 'Cat 1', icon_or_picture: 'mdi:cat', last_fed_entity: 'sensor.cat_1_last_fed', weight_entity: 'sensor.cat_1_weight' }], litter: { level_entity: 'sensor.litter_level' } },
   'people-card': { layout: 'list', people: [{ entity: 'person.alex', room_entity: 'sensor.alex_room' }, { entity: 'person.sam' }] },
   'workout-card': { status_entity: 'sensor.treadmill_status', speed_entity: 'sensor.treadmill_speed', target_speed_entity: 'number.treadmill_target_speed', speed_presets: [1, 1.5, 2] },
-  screensaver: { media_player: 'media_player.music_room', sleep_when: { entity: 'binary_sensor.room_presence', state: 'off' } },
+  screensaver: { media_player: 'media_player.music_room', feed: { entity: 'sensor.house_alerts' }, sleep_when: { entity: 'binary_sensor.room_presence', state: 'off' } },
   'security-card': { locks: [{ entity: 'lock.front_door' }, { entity: 'lock.back_door' }], covers: [{ entity: 'cover.garage_door' }], contacts: [], show_lock_all: true },
   'battery-card': { limit: 6, overrides: [{ domain: 'lock', warn_below: 30 }] },
   'modes-card': { modes: [{ entity: 'input_boolean.guest_mode' }, { entity: 'scene.evening' }] },
@@ -50,6 +58,11 @@ try {
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${OUT}/${name}.png` });
   }
+  const alerts = await open('/tests/harness/', 1024, 400);
+  await alerts.evaluate((c) => window.mount(c), ALERTS);
+  await alerts.locator('.chip').waitFor();
+  await alerts.waitForTimeout(500);
+  await alerts.screenshot({ path: `${OUT}/alerts.png` });
   for (const [card, config] of Object.entries(EDITORS)) {
     const page = await open('/tests/harness/', 520, 900);
     await page.evaluate((c) => window.mountEditor(c), { type: `custom:shrumslab-${card}`, ...config });

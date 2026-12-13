@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COLUMN_FIELDS, CONDITION_FIELDS, SPECS, type Field } from '../../src/editor/specs.ts';
+import { COLUMN_FIELDS, CONDITION_FIELDS, SPECS, fieldsFor, type Field } from '../../src/editor/specs.ts';
 import { applyForm, deepEqual, fromRows, moveItem, readField, setKey, toRows, type FormField } from '../../src/lib/editing.ts';
 import type { CardKind } from '../../src/lib/validate.ts';
 import { en, fieldText } from '../../src/strings/en.ts';
@@ -8,15 +8,15 @@ import { en, fieldText } from '../../src/strings/en.ts';
 import { family, house, phone, tablet } from '../../demo/layouts.js';
 
 type Obj = Record<string, any>;
-const form = (fields: Field[], data: Obj): FormField[] => fields.flatMap((f) => ('selector' in f ? [f] : 'fields' in f ? f.fields(data) : []));
+const form = (fields: Field[], data: Obj): FormField[] => fieldsFor(fields, data).flatMap((f) => ('selector' in f ? [f] : 'fields' in f ? f.fields(data) : []));
 const show = (fields: FormField[], data: Obj) => Object.fromEntries(fields.map((f) => [f.name, readField(f, data)]));
 
 /** Every form of an editor with the part of the config it edits. */
 function walk(fields: Field[], data: Obj, scope: string, visit: (fields: FormField[], data: Obj, scope: string) => void) {
   visit(form(fields, data), data, scope);
-  for (const f of fields) {
+  for (const f of fieldsFor(fields, data)) {
     if ('list' in f) for (const item of data[f.list]?.length ? data[f.list] : [f.blank()]) walk(f.item, item, f.scope, visit);
-    if ('group' in f) walk(f.content, f.nest ? data[f.nest] ?? {} : data, scope, visit);
+    if ('group' in f) walk(f.content, f.nest ? data[f.nest] ?? {} : data, f.scope ?? scope, visit);
     if ('condition' in f) for (const row of toRows(data[f.condition]).rows) if (!row.any && !row.all) walk(CONDITION_FIELDS, row, 'condition', visit);
   }
 }
@@ -26,7 +26,8 @@ const kindOf = (c: Obj) => c.type.replace(/^custom:shrumslab-/, '').replace(/-ca
 
 test('every field of every editor has a label and a helper text', () => {
   const everything = { accent: [1, 2, 3], goal_color: [1, 2, 3], confirmation: true, tap_action: { action: 'toggle', confirmation: true }, hold_action: { action: 'toggle' }, double_tap_action: { action: 'url' },
-    feed_action: { action: 'toggle' }, feed_all_action: { action: 'toggle' }, find_action: { action: 'toggle' }, fan_action: { action: 'toggle' }, layout: 'grid' };
+    feed_action: { action: 'toggle' }, feed_all_action: { action: 'toggle' }, find_action: { action: 'toggle' }, fan_action: { action: 'toggle' }, layout: 'grid',
+    feed: { acknowledge_action: { action: 'toggle' } }, chips: [{}, { type: 'feed', tap_action: { action: 'toggle' } }] };
   const check = (fields: FormField[], _d: Obj, scope: string) => {
     for (const f of fields) {
       const [label, helper] = fieldText(scope, f.label ?? f.name);
@@ -37,7 +38,7 @@ test('every field of every editor has a label and a helper text', () => {
   walk(CONDITION_FIELDS, {}, 'condition', check);
   walk(COLUMN_FIELDS, {}, 'panel-layout', check);
   for (const spec of Object.values(SPECS)) {
-    for (const f of spec) {
+    for (const f of fieldsFor(spec, everything)) {
       const key = 'list' in f ? f.list : 'condition' in f ? f.condition : 'group' in f ? f.group : '';
       if (key) assert.ok((en.editor as Obj)[key], key);
     }
@@ -48,6 +49,20 @@ test('opening an editor and changing nothing changes nothing', () => {
   for (const config of cards) {
     walk(SPECS[kindOf(config)], config, kindOf(config), (fields, data) => assert.equal(applyForm(fields, data, show(fields, data)), data));
   }
+});
+
+test('a feed with every option opens and closes without a change, and leaves out what is usual', () => {
+  const feed = { entity: 'sensor.house_alerts', attribute: 'list', fields: { label: 'title', mine: 'x' }, acknowledge_action: { action: 'perform-action', perform_action: 'script.alert_acknowledge', data: { id: '{id}' } }, show_acknowledged: 'hide' };
+  const configs: Obj[] = [
+    { type: 'custom:shrumslab-attention-card', feed, severity_priority: { alert: 900 } },
+    { type: 'custom:shrumslab-status-bar-card', chips: [{ type: 'feed', feed, empty: { text: 'All clear' }, auto_close_seconds: 60 }] },
+    { type: 'custom:shrumslab-legend-card', entries: [{ color: '#ff0000', name: 'Red' }, { color: [0, 0, 255], name: 'Blue', effect: 'pulse' }], feed, legend_attribute: 'key', layout: 'grid', columns: 3 },
+    { type: 'custom:shrumslab-screensaver', feed, edge: 'all' },
+  ];
+  for (const config of configs) walk(SPECS[kindOf(config)], config, kindOf(config), (fields, data) => assert.equal(applyForm(fields, data, show(fields, data)), data));
+  const group = SPECS.attention.find((f) => 'group' in f && f.group === 'feed') as any;
+  const fields = form(group.content, { attribute: 'list' });
+  assert.deepEqual(applyForm(fields, { attribute: 'list' }, { ...show(fields, {}), attribute: 'alerts' }), {});
 });
 
 test('an edit keeps unknown keys and every other option', () => {

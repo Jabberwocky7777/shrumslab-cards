@@ -9,6 +9,10 @@ The build, the linter and the tests enforce them.
   object Home Assistant hands to every card, and pictures (album art, people, cameras) only from paths on your own Home Assistant.
 - **Nothing is loaded or built while running.** Everything is in the one file. There is no `eval`, `new Function` or import of a URL.
 - **Names, titles and states are never treated as HTML.** They are shown as text, so a song title or a sensor cannot run code.
+- **Alerts from an entity are treated as untrusted**, because anything in your home may have written them. In an
+  [alert feed](README.md#alert-feed) labels are only shown as text. A colour is read into numbers by a strict check (`parseColor` in
+  `src/lib/color.ts`) and only those numbers reach the page, in one CSS property; anything else becomes the warning colour. *Go to* only opens pages of your own Home Assistant. An alert's id
+  can fill in values of the acknowledge action, never add to it or name another action, and the result goes through the same rule for locks and doors as every tap.
 - **No tokens.** The cards never read `hass.auth`, and store nothing in the browser. A camera's picture address holds a short-lived key
   that Home Assistant puts there; the card only hands it to the picture, and never logs or keeps it.
 - **Nothing about your home in the console**, unless you set `debug: true` on a card.

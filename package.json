@@ -1,6 +1,6 @@
 {
   "name": "shrumslab-cards",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Flat, fast dashboard cards for Home Assistant wall tablets and phones",
   "private": true,
   "type": "module",

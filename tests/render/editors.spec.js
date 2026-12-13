@@ -20,6 +20,7 @@ const SIMPLE = {
   'status-bar-card': [{ chips: [] }, 'weather_text', 'outdoors'],
   'mini-tile-card': [{ entity: 'climate.living_room' }, 'name', 'Heating'],
   'attention-card': [{ items: [] }, 'title', 'Heads up'],
+  'legend-card': [{ entries: [{ color: [255, 0, 0], name: 'Red' }], feed: { entity: 'sensor.house_alerts' }, layout: 'grid', columns: 3 }, 'title', 'Colours'],
   'appliance-card': [{ appliances: [{ status_entity: 'sensor.washer_status' }] }, 'title', 'Laundry'],
   'pets-card': [{ pets: [{ name: 'Cat 1' }] }, 'title', 'Cats'],
   'people-card': [{ people: [{ entity: 'person.alex' }] }, 'title', 'Family'],

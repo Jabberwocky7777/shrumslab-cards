@@ -4,7 +4,7 @@
 
 ![A tablet dashboard made of these cards](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/tablet.png)
 
-**Seventeen flat, fast dashboard cards for Home Assistant**, made for wall tablets (down to a Fire 7), desk
+**Eighteen flat, fast dashboard cards for Home Assistant**, made for wall tablets (down to a Fire 7), desk
 tablets and phones. Every card has a full visual editor, so you never have to write YAML.
 
 | Card | What it is for |
@@ -15,6 +15,7 @@ tablets and phones. Every card has a full visual editor, so you never have to wr
 | [Status Bar](#status-bar) | A slim top bar: clock, date, weather and status chips |
 | [Mini Tile](#mini-tile) | A small tile for a thermostat, an action or any entity |
 | [Attention](#attention) | Shows only what needs attention, and nothing when all is well |
+| [Legend](#legend) | What each colour means, and which ones are on now |
 | [Panel Layout](#panel-layout) | Columns of cards that always fit a fixed-size screen |
 | [Appliance](#appliance) | Washer, dryer or dishwasher: time left, progress, needs emptying |
 | [Pets](#pets) | Last fed, weight over a month, and the litter box |
@@ -78,6 +79,8 @@ true for every custom card, so it pays to be careful with all of them:
 | One button for one thing | [Mini Tile](#mini-tile) |
 | A row of modes that light up while they are on | [Modes](#modes); `compact: true` next to other chips |
 | To see only problems, and nothing when all is well | [Attention](#attention) |
+| Alerts that you only add in Home Assistant, in the colours of your LEDs | An [Alert feed](#alert-feed) in [Attention](#attention), the [Status Bar](#status-bar) and the [Screensaver](#screensaver) |
+| Guests to know what a coloured light means | [Legend](#legend) |
 | To see at bedtime that everything is locked | [Security](#security) |
 | To know which batteries to buy | [Battery](#battery) |
 | A goal per day: steps, water, energy | [Stat Bars](#stat-bars) |
@@ -100,6 +103,7 @@ true for every custom card, so it pays to be careful with all of them:
 | Camera Snapshot | `camera`, `image` |
 | People | `person`, `device_tracker` |
 | Appliance, Pets, Workout | The sensors you pick; each field offers the kinds that fit |
+| Alert feed, Legend | Any entity with a list of alerts in an attribute, see [Alert feed](#alert-feed) |
 | Panel Layout | Any card, also from others |
 
 ## The cards
@@ -279,6 +283,7 @@ One slim line for the top of a dashboard. Chips can hide, turn red or light up d
 
 | Option of a chip | Default | What it does |
 | --- | --- | --- |
+| `type` | `entity` | `feed` makes it a chip for alerts, see below |
 | `entity` | none | What it shows, and what its conditions test |
 | `name` | the entity's name | Used by `{name}` |
 | `text` | the state | [Text](#texts) with `{state}`, `{name}` or `{attr:…}` |
@@ -302,6 +307,29 @@ chips:
     text: Phone {state}
     show_when:
       below: 20
+```
+
+A chip of the type `feed` shows the most important alert of an [alert feed](#alert-feed) in its own colour, and "+2" when there are
+two more. Acknowledged alerts don't count. A tap opens all of them in a pop-up, with the same buttons as in the [Attention](#attention) card.
+
+| Option of a `feed` chip | Default | What it does |
+| --- | --- | --- |
+| `feed` | none | Alerts from one entity, see [Alert feed](#alert-feed) |
+| `empty` | none | `text` and `icon` for when there are no alerts. Without it the chip is hidden then |
+| `tap_action` | opens the pop-up | Another [action](#actions) instead |
+| `auto_close_seconds` | `30` | The pop-up closes after this long without a touch |
+
+```yaml
+type: custom:shrumslab-status-bar-card
+chips:
+  - type: feed
+    feed:
+      entity: sensor.house_alerts
+      acknowledge_action:
+        action: perform-action
+        perform_action: script.alert_acknowledge
+        data: { id: "{id}" }
+    empty: { text: All clear, icon: "mdi:check" }
 ```
 
 <details><summary>The editor</summary>
@@ -358,6 +386,8 @@ A short list of what needs attention now, worst first. When nothing does, the ca
 | --- | --- | --- |
 | `title` | none | Title |
 | `items` | none | What to watch, see below |
+| `feed` | none | Alerts from one entity, see [Alert feed](#alert-feed). Can be used together with `items` |
+| `severity_priority` | `alert: 300`, `warn: 200`, `info: 100` | Where `items` go between the alerts of the feed, which have a `priority` of their own |
 | `show_when_empty` | `false` | Show one line when all is well instead of disappearing |
 | `empty_text` | `All good` | That line |
 | `theme`, `accent`, `debug` | | See [Options of every card](#options-of-every-card) |
@@ -386,9 +416,62 @@ items:
     severity: info
 ```
 
+With a `feed`, each alert has its own colour, **Go to** (its page, or the details of its entity) and **Acknowledge**:
+
+```yaml
+type: custom:shrumslab-attention-card
+feed:
+  entity: sensor.house_alerts
+  acknowledge_action:
+    action: perform-action
+    perform_action: script.alert_acknowledge
+    data: { id: "{id}" }
+```
+
 <details><summary>The editor</summary>
 
 ![The editor of the Attention card](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/editor-attention.png)
+
+</details>
+
+### Legend
+
+A colour key for coloured lights: what each colour means, for guests and for learning them yourself. With a feed, the colours that
+are on now light up and say why; the others are muted.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `title` | none | Title |
+| `entries` | none | The colours, see below |
+| `feed` | none | The [alert feed](#alert-feed) that says which colours are on. Its `acknowledge_action` and `show_acknowledged` do nothing here |
+| `legend_attribute` | `legend` | A list on the entity of the feed with the same fields as `entries`, so that the key is kept in Home Assistant too. Shown after `entries` |
+| `layout` | `list` | `list` or `grid` |
+| `columns` | `2` | Columns of the `grid` |
+| `compact` | `false` | Slim rows with small dots |
+| `theme`, `accent`, `debug` | | See [Options of every card](#options-of-every-card) |
+
+| Option of an entry | Default | What it does |
+| --- | --- | --- |
+| `color` | the warning colour | A [colour](#alert-feed), written like those in the feed |
+| `name` | none | What to call it |
+| `meaning` | none | What it says. An entry needs a name or a meaning |
+| `effect` | none | Text such as "pulse" or "slow blink" |
+
+An alert belongs to an entry when the colours are exactly the same; `red`, `#f00` and `[255, 0, 0]` are. Acknowledged alerts don't count.
+
+```yaml
+type: custom:shrumslab-legend-card
+title: What the lights mean
+entries:
+  - { color: [255, 0, 0], name: Red, meaning: A door is unlocked, effect: pulse }
+  - { color: "#ffa000", name: Orange, meaning: Something is open }
+feed:
+  entity: sensor.house_alerts
+```
+
+<details><summary>The editor</summary>
+
+![The editor of the Legend card](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/editor-legend.png)
 
 </details>
 
@@ -660,6 +743,8 @@ A clock that covers the whole screen when nobody touches it. The touch that wake
 | `show_date` | `true` | Day and date under the clock |
 | `media_player` | none | Shows its art, title and artist, only while it plays |
 | `chips` | none | One line of chips, with the options of the [Status Bar](#status-bar). They can't be tapped |
+| `feed` | none | Alerts from one entity, see [Alert feed](#alert-feed): a coloured edge, and a line under the clock with the most important one and "+2" for two more. Acknowledged alerts don't count |
+| `edge` | `top` | Where that edge is: `top`, `all` around, or `none` |
 | `sleep_when` | none | [Condition](#conditions) that starts it at once when it becomes true |
 | `wake_when` | none | [Condition](#conditions) that wakes it when it becomes true |
 | `pause_when` | none | It never starts while this [condition](#conditions) is true |
@@ -947,6 +1032,130 @@ chips:
         - entity: sensor.phone_battery
           below: 20
 ```
+
+### Alert feed
+
+![Alerts in the status bar, the attention card and the legend](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/alerts.png)
+
+A list of alerts that **one entity** keeps in an attribute. Add an alert in Home Assistant, and every dashboard shows it: there is nothing
+to edit in the cards. Each alert has its own colour, so it can match a coloured LED elsewhere in your home. The [Attention](#attention) card,
+the [Status Bar](#status-bar), the [Legend](#legend) and the [Screensaver](#screensaver) take it, with the same `feed` options:
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `entity` | *required* | The entity with the list |
+| `attribute` | `alerts` | The attribute with the list |
+| `acknowledge_action` | none | [Action](#actions) of the **Acknowledge** button; without one there is no button. `{id}` in the values of its `data` becomes the alert's id |
+| `show_acknowledged` | `dim` | Acknowledged alerts are always last: `dim`, `show` (not dimmed) or `hide` |
+| `fields` | see below | Other names for the fields of an alert, such as `label: title` |
+
+The attribute is a list of objects. Only the label is needed:
+
+| `fields` | Name in the list | Value |
+| --- | --- | --- |
+| `id` | `id` | Text or a number, different for each alert. Without one it can't be acknowledged |
+| `label` | `label` | The text. An alert without one is left out |
+| `color` | `css_color` | `"#ffa000"`, `"rgb(255, 160, 0)"`, `rgba()`, `"hsl(38, 100%, 50%)"`, a colour name, or `[255, 160, 0]`. Anything else shows in the warning colour |
+| `icon` | `icon` | An icon such as `mdi:door` |
+| `priority` | `priority` | A number, higher is more important; `0` without one. Alerts with the same one are sorted by label |
+| `entity` | `entity` | The entity that **Go to** opens |
+| `navigation_path` | `navigation_path` | A page of your dashboard that **Go to** opens instead: starts with `/` or `#` |
+| `acknowledged` | `acknowledged` | `true` once someone has seen it |
+| `area` | `area` | Shown under the label |
+
+A field that is missing or odd is ignored, and the rest of the list still shows. With `debug: true` the card says in the browser console what it left out.
+
+**The sensor.** This goes in `configuration.yaml`. To add an alert, add one block under `rules` and its entity to the trigger. An alert is
+acknowledged until it goes away, and starts fresh when it comes back. The sensor remembers this over a restart.
+
+```yml
+template:
+  - triggers:
+      - trigger: state
+        entity_id: [lock.front_door, binary_sensor.back_window, sensor.washer_status, sensor.phone_battery]
+        to:
+      - trigger: event
+        event_type: [alert_acknowledged, event_template_reloaded]
+      - trigger: homeassistant
+        event: start
+    actions:
+      - variables:
+          rules:
+            - id: front_door
+              active: "{{ is_state('lock.front_door', 'unlocked') }}"
+              label: Front door is unlocked
+              css_color: "#ff0000"
+              icon: mdi:lock-open-alert
+              priority: 300
+              entity: lock.front_door
+            - id: back_window
+              active: "{{ is_state('binary_sensor.back_window', 'on') }}"
+              label: Back window is open
+              css_color: "#ffa000"
+              icon: mdi:window-open
+              priority: 200
+              entity: binary_sensor.back_window
+              area: Kitchen
+            - id: laundry
+              active: "{{ is_state('sensor.washer_status', 'done') }}"
+              label: The laundry is done
+              css_color: [0, 110, 255]
+              icon: mdi:washing-machine
+              priority: 100
+              navigation_path: /lovelace/laundry
+            - id: phone_battery
+              active: "{{ states('sensor.phone_battery') | float(100) < 20 }}"
+              label: "Phone battery: {{ states('sensor.phone_battery') }}%"
+              css_color: purple
+              icon: mdi:battery-alert
+              priority: 50
+              entity: sensor.phone_battery
+    sensor:
+      - name: House alerts
+        unique_id: house_alerts
+        icon: mdi:bell
+        state: "{{ rules | selectattr('active') | list | count }}"
+        attributes:
+          alerts: >
+            {% set before = (this.attributes if this else {}).get('alerts') or [] %}
+            {% set seen = before | selectattr('acknowledged') | map(attribute='id') | list %}
+            {% if trigger.platform == 'event' %}
+              {% set seen = seen + [trigger.event.data.get('id')] %}
+            {% endif %}
+            {% set found = namespace(alerts=[]) %}
+            {% for rule in rules if rule.active %}
+              {% set found.alerts = found.alerts + [dict(rule, acknowledged=rule.id in seen)] %}
+            {% endfor %}
+            {{ found.alerts }}
+          # only for the Legend card
+          legend: >
+            {{ [
+              {'color': '#ff0000', 'name': 'Red', 'meaning': 'A door is unlocked', 'effect': 'pulse'},
+              {'color': '#ffa000', 'name': 'Orange', 'meaning': 'Something is open'},
+              {'color': [0, 110, 255], 'name': 'Blue', 'meaning': 'The laundry is done'},
+              {'color': 'purple', 'name': 'Purple', 'meaning': 'A battery is low'},
+            ] }}
+```
+
+**The script** that the **Acknowledge** button runs. The sensor above listens to its event:
+
+```yml
+script:
+  alert_acknowledge:
+    alias: Acknowledge an alert
+    mode: queued
+    fields:
+      id:
+        description: The id of the alert
+        required: true
+        selector: { text: {} }
+    sequence:
+      - event: alert_acknowledged
+        event_data:
+          id: "{{ id }}"
+```
+
+Everything in the list is treated as untrusted: see [SECURITY.md](https://github.com/Jabberwocky7777/shrumslab-cards/blob/main/SECURITY.md).
 
 ### Texts
 

@@ -3,7 +3,7 @@ import { addItem, applyForm, fromRows, isNested, moveItem, readField, removeItem
 import { nameOf } from '../lib/format.ts';
 import type { Hass } from '../lib/types.ts';
 import { en, fieldText } from '../strings/en.ts';
-import { CONDITION_FIELDS, type Field } from './specs.ts';
+import { CONDITION_FIELDS, fieldsFor, type Field } from './specs.ts';
 import { editorStyles } from './styles.ts';
 
 type Obj = Record<string, any>;
@@ -14,8 +14,8 @@ export const tool = (icon: string, label: string, click: () => void, disabled = 
 
 /** What a row is called: its name, its entity's name, its text or its number. */
 function rowTitle(item: Obj, hass: Hass | undefined, index: number): string {
-  const id = item.entity || item.status_entity;
-  const own = item.name || (id && nameOf(hass?.states[id], id)) || item.text || item.domain;
+  const id = item.entity || item.status_entity || item.feed?.entity;
+  const own = item.name || (id && nameOf(hass?.states[id], id)) || item.text || item.meaning || item.domain;
   return own ? String(own) : `${words.unnamed} ${index + 1}`;
 }
 
@@ -148,10 +148,10 @@ export class ShrumFields extends LitElement {
     </div></details>`;
   }
 
-  private renderGroup({ group, nest, content }: Extract<Field, { group: string }>) {
+  private renderGroup({ group, nest, content, scope = this.scope }: Extract<Field, { group: string }>) {
     return html`<details class="box group" data-group=${group} ?open=${Boolean(nest && this.data[nest])}><summary>${words[group]}</summary><div class="content">
       ${words[`${group}_help`] ? html`<p class="help">${words[`${group}_help`]}</p>` : nothing}
-      ${this.nested(nest ? this.data[nest] ?? {} : this.data, content, this.scope, (value) => this.emit(nest ? setKey(this.data, nest, value) : value))}
+      ${this.nested(nest ? this.data[nest] ?? {} : this.data, content, scope, (value) => this.emit(nest ? setKey(this.data, nest, value) : value))}
     </div></details>`;
   }
 
@@ -162,7 +162,7 @@ export class ShrumFields extends LitElement {
       if (run.length) parts.push(this.renderForm(run));
       run = [];
     };
-    for (const field of this.fields) {
+    for (const field of fieldsFor(this.fields, this.data)) {
       if ('selector' in field) run.push(field);
       else if ('fields' in field) run.push(...field.fields(this.data));
       else {
