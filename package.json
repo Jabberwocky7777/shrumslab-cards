@@ -5,7 +5,9 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "build": "vite build",
     "postbuild": "node scripts/check-bundle.mjs",
@@ -25,7 +27,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@mdi/js": "7.4.47",
-    "@playwright/test": "1.56.1",
+    "@playwright/test": "1.66.0",
     "@types/node": "^24.0.0",
     "acorn": "^8.19.0",
     "eslint": "^10.17.0",

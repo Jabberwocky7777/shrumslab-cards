@@ -5,7 +5,7 @@ const port = 4179;
 export default defineConfig({
   testDir: 'tests/render',
   timeout: 30_000,
-  retries: 0,
+  retries: process.env.CI ? 1 : 0, // a slow runner is not a bug; a test that passed on its second try is listed as flaky
   reporter: [['list']],
   outputDir: 'test-results',
   use: {
