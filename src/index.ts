@@ -2,12 +2,17 @@
 import './editor/card-editor.ts';
 import { ApplianceCard } from './cards/appliance.ts';
 import { AttentionCard } from './cards/attention.ts';
+import { BatteryCard } from './cards/battery.ts';
+import { CameraSnapshotCard } from './cards/camera-snapshot.ts';
+import { ClimateCard } from './cards/climate.ts';
 import { MiniTileCard } from './cards/mini-tile.ts';
+import { ModesCard } from './cards/modes.ts';
 import { NowPlayingCard } from './cards/now-playing.ts';
 import { PanelLayoutCard } from './cards/panel-layout.ts';
 import { PeopleCard } from './cards/people.ts';
 import { PetsCard } from './cards/pets.ts';
 import { ScreensaverCard } from './cards/screensaver.ts';
+import { SecurityCard } from './cards/security.ts';
 import { StatBarsCard } from './cards/stat-bars.ts';
 import { StatusBarCard } from './cards/status-bar.ts';
 import { TileGridCard } from './cards/tile-grid.ts';
@@ -30,6 +35,11 @@ const CARDS: [string, CardKind, CustomElementConstructor][] = [
   ['shrumslab-people-card', 'people', PeopleCard],
   ['shrumslab-workout-card', 'workout', WorkoutCard],
   ['shrumslab-screensaver', 'screensaver', ScreensaverCard],
+  ['shrumslab-security-card', 'security', SecurityCard],
+  ['shrumslab-battery-card', 'battery', BatteryCard],
+  ['shrumslab-modes-card', 'modes', ModesCard],
+  ['shrumslab-climate-card', 'climate', ClimateCard],
+  ['shrumslab-camera-snapshot-card', 'camera-snapshot', CameraSnapshotCard],
 ];
 
 window.customCards = window.customCards ?? [];

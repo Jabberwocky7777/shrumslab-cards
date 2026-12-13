@@ -9,6 +9,12 @@
 - **People**: who is home and in which room, who is out and for how long, phone batteries. As a row, a list or chips.
 - **Workout**: a treadmill's speed, time, distance and controls. Takes no room while it is not used.
 - **Screensaver**: a clock with music and chips that covers a tablet dashboard when nobody touches it.
+- **Security**: locks, garage doors, contacts and the alarm, with their batteries. Unlocking and opening are off unless you allow
+  them, and always ask first.
+- **Battery**: every battery at home, lowest first, with limits of your own per kind of device.
+- **Modes**: pills for helpers, scripts, scenes and buttons, lit while they are on.
+- **Climate**: thermostats in rows, with one or two targets, modes and a fan button.
+- **Camera Snapshot**: a still picture that refreshes only while you can see it.
 
 ### Changed
 

@@ -57,6 +57,18 @@ test('the phone dashboard', async ({ page }, info) => {
   clean();
 });
 
+test('the third tablet page', async ({ page }, info) => {
+  const clean = await open(page, '/demo/tablet.html?layout=house');
+  await expect(page.locator('shrumslab-security-card .row')).toHaveCount(6);
+  await expect(page.locator('shrumslab-camera-snapshot-card img:not(.out)')).toHaveCount(1);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: info.outputPath('house.png'), fullPage: true });
+  const now = await state(page);
+  expect(now.scroll).toBe(page.viewportSize().width);
+  if (info.project.name === 'tablet') expect(Math.max(...now.bottoms)).toBeLessThanOrEqual(page.viewportSize().height + 1);
+  clean();
+});
+
 test('the second tablet page, idle and during a workout', async ({ page }, info) => {
   const clean = await open(page, '/demo/tablet.html?layout=family');
   await expect(page.locator('shrumslab-people-card .person')).toHaveCount(3);

@@ -15,7 +15,7 @@ export const tool = (icon: string, label: string, click: () => void, disabled = 
 /** What a row is called: its name, its entity's name, its text or its number. */
 function rowTitle(item: Obj, hass: Hass | undefined, index: number): string {
   const id = item.entity || item.status_entity;
-  const own = item.name || (id && nameOf(hass?.states[id], id)) || item.text;
+  const own = item.name || (id && nameOf(hass?.states[id], id)) || item.text || item.domain;
   return own ? String(own) : `${words.unnamed} ${index + 1}`;
 }
 

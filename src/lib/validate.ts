@@ -1,6 +1,7 @@
 // Config checks for setConfig(). They refuse what cannot work and leave the rest alone: a card
 // that was just added in the editor, with no entity yet, is valid and shows a hint instead.
 // Unknown keys are never an error and never removed.
+import { ratioPercent } from './snapshot.ts';
 import type { BaseConfig } from './types.ts';
 
 export class ConfigError extends Error {}
@@ -60,6 +61,10 @@ const card = (item: unknown, where: string) => {
   if (!isObject(item) || typeof item.type !== 'string') throw new ConfigError(`${where} must be a card with a "type"`);
 };
 
+const include = (c: Obj) => {
+  if (!absent(c.include) && !isObject(c.include)) throw new ConfigError('include must hold area, floor, label, domain or integration');
+  if (!absent(c.exclude) && !Array.isArray(c.exclude)) throw new ConfigError('exclude must be a list of entities');
+};
 const chips = (value: unknown) => list('chips', value, (chip, where) => {
   row(chip, where);
   for (const key of ['show_when', 'warn_when', 'highlight_when']) condition(`${where} ${key}`, chip[key]);
@@ -84,8 +89,7 @@ const CHECKS: Record<CardKind, (c: Obj) => void> = {
   'tile-grid': (c) => {
     if (!absent(c.columns) && c.columns !== 'auto') number('columns', c.columns, 1, 12);
     list('tiles', c.tiles, (t, where) => { row(t, where); oneOf(`${where} style`, t.style, ['default', 'outline']); });
-    if (!absent(c.include) && !isObject(c.include)) throw new ConfigError('include must hold area, floor, label or domain');
-    if (!absent(c.exclude) && !Array.isArray(c.exclude)) throw new ConfigError('exclude must be a list of entities');
+    include(c);
     oneOf('sort', c.sort, ['name', 'area', 'manual']);
     oneOf('group_by', c.group_by, ['none', 'area']);
   },
@@ -154,6 +158,40 @@ const CHECKS: Record<CardKind, (c: Obj) => void> = {
     if (!absent(c.speed_presets) && !Array.isArray(c.speed_presets)) throw new ConfigError('speed_presets must be a list of numbers');
     for (const n of c.speed_presets || []) number('speed_presets', n, 0, 1000);
   },
+  security: (c) => {
+    for (const key of ['locks', 'covers', 'contacts']) list(key, c[key], (r, where) => { row(r, where); entity(`${where} battery_entity`, r.battery_entity); });
+    entity('alarm_entity', c.alarm_entity);
+    number('battery_warn_below', c.battery_warn_below, 0, 100);
+  },
+  battery: (c) => {
+    include(c);
+    if (!absent(c.entities) && !Array.isArray(c.entities)) throw new ConfigError('entities must be a list of entities');
+    for (const id of c.entities || []) entity('entities', id);
+    oneOf('show', c.show, ['low', 'all']);
+    number('limit', c.limit, 1, 500);
+    const limits = (where: string, v: Obj) => { for (const key of ['warn_below', 'alert_below']) number(`${where}${key}`, v[key], 0, 100); };
+    limits('', c);
+    list('overrides', c.overrides, (o, where) => limits(`${where} `, o));
+    entity('offline_entity', c.offline_entity);
+  },
+  modes: (c) => {
+    list('modes', c.modes, (mode, where) => { row(mode, where); condition(`${where} active_when`, mode.active_when); });
+    oneOf('layout', c.layout, ['row', 'wrap', 'grid']);
+    number('columns', c.columns, 1, 12);
+  },
+  climate: (c) => {
+    list('thermostats', c.thermostats, (item, where) => {
+      row(item, where);
+      action(`${where} fan_action`, item.fan_action);
+      condition(`${where} fan_active_when`, item.fan_active_when);
+    });
+  },
+  'camera-snapshot': (c) => {
+    entities('', c, ['entity', 'activity_entity', 'motion_entity']);
+    number('refresh_seconds', c.refresh_seconds, 5, 3600);
+    oneOf('fit', c.fit, ['cover', 'contain']);
+    if (!absent(c.aspect_ratio) && ratioPercent(c.aspect_ratio) === undefined) throw new ConfigError('aspect_ratio must be a shape such as 16:9');
+  },
   screensaver: (c) => {
     number('idle_seconds', c.idle_seconds, 5, 86_400);
     number('dim', c.dim, 0, 1);
@@ -166,7 +204,8 @@ const CHECKS: Record<CardKind, (c: Obj) => void> = {
   },
 };
 
-export type CardKind = 'appliance' | 'pets' | 'people' | 'workout' | 'screensaver' | 'now-playing' | 'stat-bars' | 'tile-grid' | 'status-bar' | 'mini-tile' | 'attention' | 'panel-layout';
+export type CardKind = 'security' | 'battery' | 'modes' | 'climate' | 'camera-snapshot'
+  | 'appliance' | 'pets' | 'people' | 'workout' | 'screensaver' | 'now-playing' | 'stat-bars' | 'tile-grid' | 'status-bar' | 'mini-tile' | 'attention' | 'panel-layout';
 
 export function validate(kind: CardKind, config: unknown): void {
   if (!isObject(config)) throw new ConfigError('The card has no configuration');

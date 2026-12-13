@@ -4,7 +4,7 @@ import { cssColor } from '../../src/lib/color.ts';
 import { cssLength, fitScale } from '../../src/lib/fit.ts';
 import { ConfigError, validate, type CardKind } from '../../src/lib/validate.ts';
 
-const KINDS: CardKind[] = ['now-playing', 'stat-bars', 'tile-grid', 'status-bar', 'mini-tile', 'attention', 'panel-layout', 'appliance', 'pets', 'people', 'workout', 'screensaver'];
+const KINDS: CardKind[] = ['now-playing', 'stat-bars', 'tile-grid', 'status-bar', 'mini-tile', 'attention', 'panel-layout', 'appliance', 'pets', 'people', 'workout', 'screensaver', 'security', 'battery', 'modes', 'climate', 'camera-snapshot'];
 const bad = (kind: CardKind, config: unknown, message: RegExp) => assert.throws(() => validate(kind, config), (e: Error) => e instanceof ConfigError && message.test(e.message), JSON.stringify(config));
 
 test('every card accepts an empty config and unknown keys, and refuses a missing one', () => {
@@ -40,6 +40,13 @@ test('mistakes are named', () => {
   bad('workout', { speed_presets: ['fast'] }, /speed_presets must be a number/);
   bad('screensaver', { dim: 4 }, /dim must be a number from 0 to 1/);
   bad('screensaver', { sleep_when: 'on' }, /sleep_when must be a condition/);
+  bad('security', { locks: ['lock.front_door'] }, /locks #1 must be an object/);
+  bad('battery', { entities: ['battery'] }, /entities: "battery" is not an entity id/);
+  bad('battery', { overrides: [{ warn_below: 300 }] }, /overrides #1 warn_below must be/);
+  bad('modes', { layout: 'list' }, /layout must be one of: row, wrap, grid/);
+  bad('climate', { thermostats: [{ fan_action: 'on' }] }, /fan_action needs/);
+  bad('camera-snapshot', { refresh_seconds: 1 }, /refresh_seconds must be a number from 5/);
+  bad('camera-snapshot', { aspect_ratio: 'wide' }, /aspect_ratio must be a shape/);
   validate('tile-grid', { columns: 'auto' });
 });
 

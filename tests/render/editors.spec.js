@@ -25,6 +25,11 @@ const SIMPLE = {
   'people-card': [{ people: [{ entity: 'person.alex' }] }, 'title', 'Family'],
   'workout-card': [{ status_entity: 'sensor.treadmill_status', speed_presets: [1, 1.5] }, 'name', 'Walk'],
   screensaver: [{ chips: [] }, 'idle_seconds', 300, 120],
+  'security-card': [{ locks: [{ entity: 'lock.front_door' }], allow_unlock: true }, 'title', 'Doors'],
+  'battery-card': [{ overrides: [{ domain: 'lock', warn_below: 30 }], exclude: ['sensor.phone_battery'] }, 'title', 'Cells'],
+  'modes-card': [{ modes: [{ entity: 'scene.evening' }], layout: 'grid', columns: 3 }, 'title', 'Modes'],
+  'climate-card': [{ thermostats: [{ entity: 'climate.office' }] }, 'title', 'Warmth'],
+  'camera-snapshot-card': [{ entity: 'camera.driveway' }, 'name', 'Drive'],
   'panel-layout': [{ columns: [{ cards: [] }] }, 'padding', '4px'],
 };
 
@@ -89,6 +94,18 @@ test('pets: rows, a question that can be turned off, and the litter box in its o
   await field(litter, 'level_entity').selectOption('sensor.litter_level');
   await field(litter, 'low_below').fill('30');
   expect((await last(page)).litter).toEqual({ level_entity: 'sensor.litter_level', low_below: 30 });
+});
+
+test('security: rows for each kind, and unlocking has to be switched on', async ({ page }) => {
+  await edit(page, 'security-card', {});
+  const locks = page.locator('[data-list=locks]');
+  await locks.getByRole('button', { name: 'Add', exact: true }).click();
+  const offered = await field(locks, 'entity').locator('option').evaluateAll((all) => all.map((o) => o.value).filter(Boolean));
+  expect(offered.every((id) => id.startsWith('lock.'))).toBe(true);
+  await field(locks, 'entity').selectOption('lock.back_door');
+  await expect(field(page, 'allow_unlock')).not.toBeChecked();
+  await field(page, 'show_lock_all').check();
+  expect(await last(page)).toEqual({ type: 'custom:shrumslab-security-card', locks: [{ entity: 'lock.back_door' }], show_lock_all: true });
 });
 
 test('automatic tiles: filters live in include and disappear when empty', async ({ page }) => {

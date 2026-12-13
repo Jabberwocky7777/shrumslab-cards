@@ -83,6 +83,26 @@ export const family = {
   extra_cards: tablet.extra_cards,
 };
 
+const security = { type: 'custom:shrumslab-security-card', locks: [{ entity: 'lock.front_door' }, { entity: 'lock.back_door' }], covers: [{ entity: 'cover.garage_door' }],
+  contacts: [{ entity: 'binary_sensor.back_window' }, { entity: 'binary_sensor.front_window' }], alarm_entity: 'alarm_control_panel.home', show_lock_all: true, show_close_all: true };
+const modes = { type: 'custom:shrumslab-modes-card', modes: [
+  { entity: 'input_boolean.guest_mode', icon: 'mdi:account-group' }, { entity: 'input_boolean.vacation' },
+  { entity: 'scene.evening', active_when: { entity: 'light.living_room_lamp', state: 'on' } }, { entity: 'script.dinner_time', icon: 'mdi:silverware', confirmation: true },
+] };
+const camera = { type: 'custom:shrumslab-camera-snapshot-card', entity: 'camera.driveway', activity_entity: 'sensor.driveway_activity', motion_entity: 'binary_sensor.driveway_motion', aspect_ratio: '21:9' };
+const climate = { type: 'custom:shrumslab-climate-card', thermostats: [
+  { entity: 'climate.living_room', fan_action: run('switch.toggle', 'switch.fan_socket'), fan_active_when: { entity: 'switch.fan_socket', state: 'on' } }, { entity: 'climate.bedroom' }, { entity: 'climate.office' },
+] };
+const batteries = { type: 'custom:shrumslab-battery-card', limit: 4, overrides: [{ domain: 'lock', warn_below: 30 }], offline_entity: 'sensor.offline_devices' };
+
+/** A third tablet page, for the house itself. */
+export const house = {
+  type: 'custom:shrumslab-panel-layout',
+  header: modes,
+  columns: [{ cards: [security, camera] }, { cards: [climate, batteries] }],
+  extra_cards: tablet.extra_cards,
+};
+
 export const phone = {
   type: 'custom:shrumslab-panel-layout',
   header: { ...tablet.header, show_date: false },
@@ -94,6 +114,7 @@ export const phone = {
       { type: 'custom:shrumslab-tile-grid-card', title: 'Ground floor', columns: 2, include: { floor: 'ground', domain: 'light' }, group_by: 'area' },
       tablet.columns[1].cards[2],
       workout, appliances, pets, { ...people, layout: 'list' },
+      { ...modes, layout: 'grid' }, security, climate, camera, batteries,
     ],
   }],
 };

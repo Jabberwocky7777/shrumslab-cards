@@ -4,7 +4,7 @@
 
 ![A tablet dashboard made of these cards](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/tablet.png)
 
-**Twelve flat, fast dashboard cards for Home Assistant**, made for wall tablets (down to a Fire 7), desk
+**Seventeen flat, fast dashboard cards for Home Assistant**, made for wall tablets (down to a Fire 7), desk
 tablets and phones. Every card has a full visual editor, so you never have to write YAML.
 
 | Card | What it is for |
@@ -21,6 +21,11 @@ tablets and phones. Every card has a full visual editor, so you never have to wr
 | [People](#people) | Who is home, in which room, and who is out for how long |
 | [Workout](#workout) | A treadmill's speed, time and controls, only while you use it |
 | [Screensaver](#screensaver) | A clock that covers a tablet when nobody touches it |
+| [Security](#security) | Locks, garage doors, windows and the alarm, and whether all is shut |
+| [Battery](#battery) | Every battery at home, lowest first |
+| [Modes](#modes) | Pills for modes, scripts and scenes |
+| [Climate](#climate) | Thermostats in rows, with targets and modes |
+| [Camera Snapshot](#camera-snapshot) | A still camera picture that refreshes |
 
 - 👆 **Big touch targets** (44 px or more) and Home Assistant's own tap, hold and double-tap actions.
 - 🐢 **Light on old tablets**: no blur, shadows, web fonts or endless animations. See [Fire 7 notes](#fire-7-and-other-slow-tablets).
@@ -60,6 +65,27 @@ true for every custom card, so it pays to be careful with all of them:
 - **To stay on a version**, don't install the update: open it in Home Assistant and choose **Skip**.
 - **To go back**, open the card in HACS → ⋮ → **Redownload** → **Need a different version?**, pick the
   older release, download it and reload the browser.
+
+## Which card for what
+
+| You want | Use |
+| --- | --- |
+| A wall tablet that never scrolls | [Panel Layout](#panel-layout), with a [Status Bar](#status-bar) as its header and a [Screensaver](#screensaver) in `extra_cards` |
+| Lights of a room or floor | [Tile Grid](#tile-grid) |
+| Music in the room you are in | [Now Playing](#now-playing); `layout: compact` on a phone |
+| One thermostat in a small space | [Mini Tile](#mini-tile) |
+| All thermostats, with modes or two targets | [Climate](#climate) |
+| One button for one thing | [Mini Tile](#mini-tile) |
+| A row of modes that light up while they are on | [Modes](#modes); `compact: true` next to other chips |
+| To see only problems, and nothing when all is well | [Attention](#attention) |
+| To see at bedtime that everything is locked | [Security](#security) |
+| To know which batteries to buy | [Battery](#battery) |
+| A goal per day: steps, water, energy | [Stat Bars](#stat-bars) |
+| Laundry and dishes | [Appliance](#appliance) |
+| Who is home | [People](#people); `layout: chips` in a header |
+| Pets that were or were not fed | [Pets](#pets) |
+| Treadmill controls, only during a walk | [Workout](#workout) |
+| The driveway at a glance | [Camera Snapshot](#camera-snapshot) |
 
 ## The cards
 
@@ -647,6 +673,205 @@ wake_when: { entity: binary_sensor.room_presence, state: "on" }
 
 </details>
 
+### Security
+
+Locks, garage doors, doors, windows and the alarm in one list, with one line on top that says whether all is shut.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `title` | none | Title |
+| `locks`, `covers`, `contacts` | none | Locks, garage doors, and door or window sensors, see below |
+| `alarm_entity` | none | The alarm, as the first row. It only opens its details |
+| `show_lock_all`, `show_close_all` | `false` | Buttons that lock or close everything that is open. Shown only then, and always ask first |
+| `allow_unlock` | `false` | Adds a button to each lock and garage door that moves it, after a question |
+| `battery_warn_below` | `20` | Battery that becomes a warning, in percent |
+| `theme`, `accent`, `debug` | | See [Options of every card](#options-of-every-card) |
+
+| Option of a row | Default | What it does |
+| --- | --- | --- |
+| `entity` | *required* | A lock, cover or binary sensor |
+| `name` | of the entity | Name |
+| `battery_entity` | found | Battery. Without it: the `battery_level` of the entity, or the battery sensor of the same device |
+| `tap_action`, `hold_action`, `double_tap_action` | more-info | [Actions](#actions) |
+
+Without `allow_unlock` nothing on this card can unlock or open anything: an action of your own that moves a lock, cover, alarm,
+siren or valve opens the details instead. With it, every such action still needs a confirmation. A lock that asks for a code gets no
+button; use its details. *Jammed* and *unavailable* count as a problem.
+
+```yaml
+type: custom:shrumslab-security-card
+locks:
+  - entity: lock.front_door
+  - entity: lock.back_door
+covers:
+  - entity: cover.garage_door
+contacts:
+  - entity: binary_sensor.back_window
+alarm_entity: alarm_control_panel.home
+show_lock_all: true
+show_close_all: true
+```
+
+<details><summary>The editor</summary>
+
+![The editor of the Security card](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/editor-security.png)
+
+</details>
+
+### Battery
+
+Every battery in your home, lowest first. Without any options it finds them by itself.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `title` | `Batteries` | Title |
+| `show` | `all` | `all`, or only the `low` ones |
+| `limit` | `8` | Rows before the *Show all* button |
+| `include` | every battery | Filters: `area`, `floor`, `label` and `integration` (such as `zha`). A battery must match all that are set |
+| `entities` | none | Batteries to show whatever the filters say. Without `include` only these are shown |
+| `exclude` | none | Batteries to leave out |
+| `warn_below`, `alert_below` | `20`, `10` | Limits in percent |
+| `overrides` | none | Other limits for a kind of device: a list of `domain`, `warn_below` and `alert_below` |
+| `show_last_seen` | `true` | When each battery last reported |
+| `offline_entity` | none | A text sensor, shown on top while it has something to say |
+| `tap_action`, `hold_action`, `double_tap_action` | more-info | [Actions](#actions) of every row |
+| `theme`, `accent`, `debug` | | See [Options of every card](#options-of-every-card) |
+
+It finds sensors and binary sensors with the device class `battery`. A device that has both shows only its level. The `domain` of
+an override is matched with every entity of the battery's device, so `lock` finds the battery sensors of locks. *Last seen* depends
+on what Home Assistant tells the dashboard: often that is when the value last changed, and it starts again after a restart.
+
+```yaml
+type: custom:shrumslab-battery-card
+limit: 6
+exclude: [sensor.phone_battery]
+overrides:
+  - domain: lock
+    warn_below: 30
+    alert_below: 15
+offline_entity: sensor.offline_devices
+```
+
+<details><summary>The editor</summary>
+
+![The editor of the Battery card](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/editor-battery.png)
+
+</details>
+
+### Modes
+
+A strip of pills for the modes of your home. A pill is lit while its mode is on.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `title` | none | Title |
+| `modes` | none | The pills, see below |
+| `layout` | `row` | `row` scrolls sideways when it is too long, `wrap` uses several rows, `grid` uses `columns` |
+| `columns` | `2` | Columns of the grid |
+| `compact` | `false` | Slim pills, the size of the [Status Bar](#status-bar)'s chips |
+| `theme`, `accent`, `debug` | | See [Options of every card](#options-of-every-card) |
+
+| Option of a mode | Default | What it does |
+| --- | --- | --- |
+| `entity` | none | A helper, switch, script, scene or button |
+| `name`, `icon` | of the entity | Name and icon |
+| `active_when` | none | [Condition](#conditions) that lights the pill too, for scenes and actions |
+| `confirmation` | `false` | Ask before a tap runs. `true`, or a `text` with the question |
+| `tap_action`, `hold_action`, `double_tap_action` | by the entity | [Actions](#actions). Helpers and switches toggle; scripts, scenes and buttons run |
+
+```yaml
+type: custom:shrumslab-modes-card
+modes:
+  - entity: input_boolean.guest_mode
+    icon: mdi:account-group
+  - entity: scene.evening
+    active_when: { entity: light.living_room_lamp, state: "on" }
+  - entity: script.dinner_time
+    icon: mdi:silverware
+    confirmation: true
+```
+
+<details><summary>The editor</summary>
+
+![The editor of the Modes card](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/editor-modes.png)
+
+</details>
+
+### Climate
+
+Thermostats in rows: temperature, humidity, what they do and where they go. Warm and cool have their own colour.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `title` | none | Title |
+| `thermostats` | none | The rows, see below |
+| `show_modes` | `false` | A button for each mode the thermostat has |
+| `theme`, `accent`, `debug` | | See [Options of every card](#options-of-every-card) |
+
+| Option of a thermostat | Default | What it does |
+| --- | --- | --- |
+| `entity` | *required* | A `climate` entity |
+| `name` | of the entity | Name |
+| `fan_action` | none | [Action](#actions) of a fan button |
+| `fan_active_when` | none | [Condition](#conditions) that lights the fan button |
+| `tap_action`, `hold_action`, `double_tap_action` | more-info | [Actions](#actions) |
+
+Plus and minus use the thermostat's own steps and limits, and send once after the last tap. A thermostat with a low and a high
+target has a pair of buttons for each.
+
+```yaml
+type: custom:shrumslab-climate-card
+show_modes: true
+thermostats:
+  - entity: climate.living_room
+    fan_action:
+      action: perform-action
+      perform_action: switch.toggle
+      target: { entity_id: switch.fan_socket }
+    fan_active_when: { entity: switch.fan_socket, state: "on" }
+  - entity: climate.bedroom
+```
+
+<details><summary>The editor</summary>
+
+![The editor of the Climate card](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/editor-climate.png)
+
+</details>
+
+### Camera Snapshot
+
+A still picture of a camera that refreshes itself, for tablets that are too slow for live video. A tap opens the camera.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `entity` | *required* | A `camera` |
+| `name` | of the camera | Name |
+| `show_name` | `true` | Show it in the corner |
+| `refresh_seconds` | `10` | Seconds between pictures, 5 or more |
+| `activity_entity` | none | A timestamp sensor or event, for "Last activity 3 min ago" |
+| `motion_entity` | none | Draws a border while it is on |
+| `aspect_ratio` | `16:9` | Shape: `16:9`, `4:3`, `1.5` or `75%` |
+| `fit` | `cover` | `cover` fills the card, `contain` shows the whole picture |
+| `tap_action`, `hold_action`, `double_tap_action` | more-info | [Actions](#actions) |
+| `theme`, `accent`, `debug` | | See [Options of every card](#options-of-every-card) |
+
+It stops while the card is scrolled off the screen or the browser is in the background, and waits for a slow camera instead of
+asking twice. The picture comes from Home Assistant with the short-lived key it gives the dashboard, which the card never logs or stores.
+
+```yaml
+type: custom:shrumslab-camera-snapshot-card
+entity: camera.driveway
+refresh_seconds: 10
+activity_entity: sensor.driveway_activity
+motion_entity: binary_sensor.driveway_motion
+```
+
+<details><summary>The editor</summary>
+
+![The editor of the Camera Snapshot card](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/editor-camera-snapshot.png)
+
+</details>
+
 ## Shared options
 
 ### Options of every card
@@ -861,6 +1086,37 @@ columns:
         litter: { level_entity: sensor.litter_level, drawer_entity: sensor.litter_drawer }
 extra_cards:
   - type: custom:shrumslab-screensaver
+```
+
+And a third, for the house itself:
+
+![The third tablet page](https://raw.githubusercontent.com/Jabberwocky7777/shrumslab-cards/main/docs/images/tablet-house.png)
+
+```yaml
+type: custom:shrumslab-panel-layout
+header:
+  type: custom:shrumslab-modes-card
+  modes:
+    - { entity: input_boolean.guest_mode, icon: "mdi:account-group" }
+    - { entity: scene.evening }
+    - { entity: script.dinner_time, icon: "mdi:silverware", confirmation: true }
+columns:
+  - cards:
+      - type: custom:shrumslab-security-card
+        locks: [{ entity: lock.front_door }, { entity: lock.back_door }]
+        covers: [{ entity: cover.garage_door }]
+        contacts: [{ entity: binary_sensor.back_window }, { entity: binary_sensor.front_window }]
+        show_lock_all: true
+      - type: custom:shrumslab-camera-snapshot-card
+        entity: camera.driveway
+        activity_entity: sensor.driveway_activity
+        motion_entity: binary_sensor.driveway_motion
+        aspect_ratio: "21:9"
+  - cards:
+      - type: custom:shrumslab-climate-card
+        thermostats: [{ entity: climate.living_room }, { entity: climate.bedroom }]
+      - type: custom:shrumslab-battery-card
+        limit: 4
 ```
 
 ### Phone

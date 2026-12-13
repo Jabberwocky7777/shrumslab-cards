@@ -48,23 +48,33 @@ const has = (wanted: string[], id: string | undefined, name?: string) =>
 
 /** The entities an include filter finds. Every filter that is set must match; an empty filter finds nothing. */
 export function findEntities(hass: Hass, include: IncludeConfig | undefined, exclude: string[] = []): string[] {
-  const areas = list(include?.area);
-  const floors = list(include?.floor);
-  const labels = list(include?.label);
-  const domains = list(include?.domain);
-  if (!areas.length && !floors.length && !labels.length && !domains.length) return [];
+  const wanted = includeFilter(hass, include);
+  if (!wanted) return [];
   const skip = new Set(exclude);
   return Object.keys(hass.entities ?? {}).filter((id) => {
     const entry = hass.entities![id];
     // disabled entities have no state; hidden and diagnostic ones are not for dashboards
-    if (skip.has(id) || entry.hidden || entry.entity_category || !hass.states[id]) return false;
+    return !skip.has(id) && !entry.hidden && !entry.entity_category && Boolean(hass.states[id]) && wanted(id);
+  });
+}
+
+/** Whether an entity matches every filter that is set, or undefined when none is. */
+export function includeFilter(hass: Hass, include: IncludeConfig | undefined): ((id: string) => boolean) | undefined {
+  const areas = list(include?.area);
+  const floors = list(include?.floor);
+  const labels = list(include?.label);
+  const domains = list(include?.domain);
+  const integrations = list(include?.integration);
+  if (![areas, floors, labels, domains, integrations].some((l) => l.length)) return undefined;
+  return (id) => {
+    if (integrations.length && !has(integrations, hass.entities?.[id]?.platform)) return false;
     if (domains.length && !domains.includes(domainOf(id))) return false;
     const area = areaOf(hass, id);
     if (areas.length && !has(areas, area, areaName(hass, area))) return false;
     const floor = (area && hass.areas?.[area]?.floor_id) || undefined;
     if (floors.length && !has(floors, floor, floor && hass.floors?.[floor]?.name)) return false;
     return !labels.length || labelsOf(hass, id).some((l) => has(labels, l));
-  });
+  };
 }
 
 export interface ResolvedTile extends TileConfig { area?: string; label: string }

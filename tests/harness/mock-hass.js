@@ -51,13 +51,13 @@ export function demoStates(now = Date.now()) {
     entity('lock.front_door', 'Front Door', 'locked'),
     entity('cover.garage_door', 'Garage Door', 'closed', { device_class: 'garage' }),
     entity('binary_sensor.back_window', 'Back Window', 'off', { device_class: 'window' }),
-    entity('climate.living_room', 'Living Room', 'heat', { current_temperature: 68, current_humidity: 44, temperature: 70, target_temp_step: 1, min_temp: 45, max_temp: 90 }),
-    entity('climate.bedroom', 'Bedroom', 'heat_cool', { current_temperature: 66, target_temp_low: 64, target_temp_high: 72 }),
+    entity('climate.living_room', 'Living Room', 'heat', { current_temperature: 68, current_humidity: 44, temperature: 70, target_temp_step: 1, min_temp: 45, max_temp: 90, hvac_action: 'heating', hvac_modes: ['off', 'heat', 'cool'] }),
+    entity('climate.bedroom', 'Bedroom', 'heat_cool', { current_temperature: 66, target_temp_low: 64, target_temp_high: 72, target_temp_step: 1, hvac_action: 'idle', hvac_modes: ['off', 'heat_cool'] }),
     entity('script.dinner_time', 'Dinner Time', 'off'),
     entity('scene.evening', 'Evening', 'unknown'),
     entity('timer.tea', 'Tea', 'idle'),
     entity('sensor.offline_devices', 'Offline devices', 'None'),
-    entity('sensor.phone_battery', 'Phone battery', '64', { unit_of_measurement: '%', device_class: 'battery' }),
+    since(4, entity('sensor.phone_battery', 'Phone battery', '64', { unit_of_measurement: '%', device_class: 'battery' })),
     since(40, entity('sensor.washer_status', 'Washer', 'rinse', { icon: 'mdi:washing-machine' })),
     entity('sensor.washer_time_left', 'Washer time left', '20', { unit_of_measurement: 'min', device_class: 'duration' }),
     entity('counter.washer_loads', 'Washer loads to empty', '0'),
@@ -81,7 +81,7 @@ export function demoStates(now = Date.now()) {
     since(125, entity('person.sam', 'Sam', 'not_home')),
     since(50, entity('person.robin', 'Robin', 'Work')),
     entity('sensor.alex_room', 'Alex room', 'living_room'),
-    entity('sensor.sam_phone_battery', 'Sam phone battery', '14', { unit_of_measurement: '%', device_class: 'battery' }),
+    since(9, entity('sensor.sam_phone_battery', 'Sam phone battery', '14', { unit_of_measurement: '%', device_class: 'battery' })),
     entity('script.ring_phone', 'Ring phone', 'off'),
     entity('sensor.treadmill_status', 'Treadmill', 'idle'),
     entity('sensor.treadmill_speed', 'Treadmill speed', '0', { unit_of_measurement: 'mph' }),
@@ -92,6 +92,20 @@ export function demoStates(now = Date.now()) {
     entity('button.treadmill_pause', 'Treadmill pause', 'unknown'),
     entity('button.treadmill_stop', 'Treadmill stop', 'unknown'),
     entity('button.treadmill_reconnect', 'Treadmill reconnect', 'unknown'),
+    since(12, entity('lock.back_door', 'Back Door', 'locked')),
+    since(130, entity('sensor.back_door_battery', 'Back Door Battery', '24', { unit_of_measurement: '%', device_class: 'battery' })),
+    since(95, entity('binary_sensor.front_window', 'Front Window', 'off', { device_class: 'window' })),
+    entity('alarm_control_panel.home', 'Alarm', 'armed_home'),
+    since(47, entity('sensor.remote_battery', 'Remote Battery', '7', { unit_of_measurement: '%', device_class: 'battery' })),
+    entity('sensor.thermostat_battery', 'Thermostat Battery level', '81', { unit_of_measurement: '%', device_class: 'battery' }),
+    entity('binary_sensor.remote_battery_low', 'Remote Battery low', 'on', { device_class: 'battery' }),
+    entity('binary_sensor.smoke_battery', 'Smoke Alarm Battery', 'off', { device_class: 'battery' }),
+    entity('sensor.old_battery', 'Old Sensor Battery', 'unavailable', { unit_of_measurement: '%', device_class: 'battery' }),
+    entity('input_boolean.vacation', 'Vacation', 'on', { icon: 'mdi:palm-tree' }),
+    entity('climate.office', 'Office', 'cool', { current_temperature: 74, current_humidity: 51, temperature: 72, target_temp_step: 1, hvac_action: 'cooling', hvac_modes: ['off', 'heat', 'cool', 'heat_cool', 'fan_only'] }),
+    entity('camera.driveway', 'Driveway', 'idle', { entity_picture: '/tests/harness/album-art.svg?token=demo' }),
+    entity('sensor.driveway_activity', 'Driveway activity', at(-3.5), { device_class: 'timestamp' }),
+    entity('binary_sensor.driveway_motion', 'Driveway motion', 'off', { device_class: 'motion' }),
     entity('binary_sensor.room_presence', 'Room presence', 'on', { device_class: 'occupancy' }),
   ]);
 }
@@ -104,15 +118,20 @@ export function demoRegistry() {
     floors: by('floor_id', [{ floor_id: 'ground', name: 'Ground floor', level: 0 }, { floor_id: 'upstairs', name: 'Upstairs', level: 1 }]),
     areas: by('area_id', [
       { area_id: 'living_room', name: 'Living Room', floor_id: 'ground' }, { area_id: 'kitchen', name: 'Kitchen', floor_id: 'ground' },
-      { area_id: 'bedroom', name: 'Bedroom', floor_id: 'upstairs' }, { area_id: 'outside', name: 'Outside', floor_id: null },
+      { area_id: 'bedroom', name: 'Bedroom', floor_id: 'upstairs' }, { area_id: 'outside', name: 'Outside', floor_id: null }, { area_id: 'garage', name: 'Garage', floor_id: null },
     ]),
-    devices: by('id', [{ id: 'lamp_device', area_id: 'living_room', labels: ['main_light'] }, { id: 'music_room_player', area_id: 'living_room', primary_config_entry: 'ma_entry' }]),
+    devices: by('id', [{ id: 'lamp_device', area_id: 'living_room', labels: ['main_light'] }, { id: 'music_room_player', area_id: 'living_room', primary_config_entry: 'ma_entry' },
+      { id: 'back_door_lock', area_id: 'garage' }, { id: 'remote_device', area_id: 'garage' }]),
     entities: by('entity_id', [
       ...inArea('living_room', ['light.living_room_ceiling', 'climate.living_room'], { labels: ['main_light'] }),
       { entity_id: 'light.living_room_lamp', device_id: 'lamp_device', labels: [] },
       { entity_id: 'media_player.music_room', device_id: 'music_room_player', platform: 'music_assistant', labels: [] },
       { entity_id: 'button.music_room_favorite', device_id: 'music_room_player', platform: 'music_assistant', translation_key: 'favorite_now_playing', labels: [] },
       { entity_id: 'switch.music_room_crossfade', device_id: 'music_room_player', platform: 'music_assistant', translation_key: 'queue_crossfade', labels: [] },
+      { entity_id: 'lock.back_door', device_id: 'back_door_lock', platform: 'zwave_js', labels: [] },
+      { entity_id: 'sensor.back_door_battery', device_id: 'back_door_lock', platform: 'zwave_js', entity_category: 'diagnostic', labels: [] },
+      { entity_id: 'sensor.remote_battery', device_id: 'remote_device', platform: 'zha', entity_category: 'diagnostic', labels: [] },
+      { entity_id: 'binary_sensor.remote_battery_low', device_id: 'remote_device', platform: 'zha', entity_category: 'diagnostic', labels: [] },
       ...inArea('kitchen', ['light.kitchen', 'light.kitchen_counter']),
       ...inArea('bedroom', ['light.bedroom', 'light.bedroom_reading']),
       ...inArea('outside', ['light.porch']),
@@ -216,7 +235,11 @@ export function createMockHass({ states = demoStates(), registry = demoRegistry(
     else if (service === 'set_value') hass.set(id, String(data.value));
     else if (service === 'reset') hass.set(id, '0');
     else if (service === 'press') hass.set(id, new Date().toISOString());
-    else if (service === 'set_temperature') hass.set(id, undefined, { temperature: data.temperature });
+    else if (service === 'set_temperature') hass.set(id, undefined, Object.fromEntries(Object.entries(data).filter(([k]) => k !== 'entity_id')));
+    else if (service === 'set_hvac_mode') hass.set(id, data.hvac_mode);
+    else if (service === 'lock' || service === 'unlock') hass.set(id, `${service}ed`);
+    else if (service === 'close_cover') hass.set(id, 'closed');
+    else if (service === 'open_cover') hass.set(id, 'open');
   }
   return hass;
 }

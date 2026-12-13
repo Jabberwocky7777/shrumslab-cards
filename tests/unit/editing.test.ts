@@ -5,7 +5,7 @@ import { applyForm, deepEqual, fromRows, moveItem, readField, setKey, toRows, ty
 import type { CardKind } from '../../src/lib/validate.ts';
 import { en, fieldText } from '../../src/strings/en.ts';
 // @ts-expect-error plain JavaScript
-import { family, phone, tablet } from '../../demo/layouts.js';
+import { family, house, phone, tablet } from '../../demo/layouts.js';
 
 type Obj = Record<string, any>;
 const form = (fields: Field[], data: Obj): FormField[] => fields.flatMap((f) => ('selector' in f ? [f] : 'fields' in f ? f.fields(data) : []));
@@ -21,12 +21,12 @@ function walk(fields: Field[], data: Obj, scope: string, visit: (fields: FormFie
   }
 }
 
-const cards: Obj[] = [tablet, family, phone].flatMap((layout: Obj) => [layout, layout.header, ...layout.columns.flatMap((c: Obj) => c.cards), ...(layout.extra_cards ?? [])]);
+const cards: Obj[] = [tablet, family, house, phone].flatMap((layout: Obj) => [layout, layout.header, ...layout.columns.flatMap((c: Obj) => c.cards), ...(layout.extra_cards ?? [])]);
 const kindOf = (c: Obj) => c.type.replace(/^custom:shrumslab-/, '').replace(/-card$/, '') as CardKind;
 
 test('every field of every editor has a label and a helper text', () => {
   const everything = { accent: [1, 2, 3], goal_color: [1, 2, 3], confirmation: true, tap_action: { action: 'toggle', confirmation: true }, hold_action: { action: 'toggle' }, double_tap_action: { action: 'url' },
-    feed_action: { action: 'toggle' }, feed_all_action: { action: 'toggle' }, find_action: { action: 'toggle' } };
+    feed_action: { action: 'toggle' }, feed_all_action: { action: 'toggle' }, find_action: { action: 'toggle' }, fan_action: { action: 'toggle' }, layout: 'grid' };
   const check = (fields: FormField[], _d: Obj, scope: string) => {
     for (const f of fields) {
       const [label, helper] = fieldText(scope, f.label ?? f.name);
