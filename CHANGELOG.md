@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+### Changed
+
+- **Panel Layout**: a Bubble Card pop-up placed directly in `extra_cards` no longer hides the whole layout. Pop-ups that were
+  wrapped in a `vertical-stack` for this keep working.
+- **Now Playing**: optional buttons for Music Assistant players: add to favourites, the queue, and search. A crossfade
+  button for players that have a switch for it. Each one shows only when your Home Assistant offers what it needs.
+- **Tile Grid**: fans show their speed and covers their position. Garage doors and gates have their own icons.
+
 ## 0.1.0
 
 The first version: seven cards, each with a full visual editor.

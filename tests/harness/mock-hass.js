@@ -23,6 +23,12 @@ export function demoStates(now = Date.now()) {
     player('media_player.bedroom_speaker', 'Bedroom Speaker', 'idle'),
     entity('media_player.office_speaker', 'Office Speaker', 'unavailable'),
     entity('media_player.simple_radio', 'Simple Radio', 'playing', { supported_features: 4096 | 16384, media_title: 'Example FM' }),
+    player('media_player.music_room', 'Music Room', 'playing', { ...track, media_content_id: 'library://track/1', media_next_title: 'Glass Harbour' }),
+    entity('button.music_room_favorite', 'Music Room Favorite current song', 'unknown'),
+    entity('switch.music_room_crossfade', 'Music Room Crossfade', 'off'),
+    entity('fan.ceiling', 'Ceiling Fan', 'on', { percentage: 66, percentage_step: 33.3, supported_features: 1 }),
+    entity('cover.bedroom_blinds', 'Bedroom Blinds', 'open', { device_class: 'blind', current_position: 40 }),
+    entity('input_boolean.guest_mode', 'Guest Mode', 'off'),
     light('light.living_room_ceiling', 'Living Room Ceiling', 80),
     light('light.living_room_lamp', 'Living Room Lamp', 35),
     light('light.kitchen', 'Kitchen', 0),
@@ -62,10 +68,13 @@ export function demoRegistry() {
       { area_id: 'living_room', name: 'Living Room', floor_id: 'ground' }, { area_id: 'kitchen', name: 'Kitchen', floor_id: 'ground' },
       { area_id: 'bedroom', name: 'Bedroom', floor_id: 'upstairs' }, { area_id: 'outside', name: 'Outside', floor_id: null },
     ]),
-    devices: by('id', [{ id: 'lamp_device', area_id: 'living_room', labels: ['main_light'] }]),
+    devices: by('id', [{ id: 'lamp_device', area_id: 'living_room', labels: ['main_light'] }, { id: 'music_room_player', area_id: 'living_room', primary_config_entry: 'ma_entry' }]),
     entities: by('entity_id', [
       ...inArea('living_room', ['light.living_room_ceiling', 'climate.living_room'], { labels: ['main_light'] }),
       { entity_id: 'light.living_room_lamp', device_id: 'lamp_device', labels: [] },
+      { entity_id: 'media_player.music_room', device_id: 'music_room_player', platform: 'music_assistant', labels: [] },
+      { entity_id: 'button.music_room_favorite', device_id: 'music_room_player', platform: 'music_assistant', translation_key: 'favorite_now_playing', labels: [] },
+      { entity_id: 'switch.music_room_crossfade', device_id: 'music_room_player', platform: 'music_assistant', translation_key: 'queue_crossfade', labels: [] },
       ...inArea('kitchen', ['light.kitchen', 'light.kitchen_counter']),
       ...inArea('bedroom', ['light.bedroom', 'light.bedroom_reading']),
       ...inArea('outside', ['light.porch']),
@@ -81,21 +90,51 @@ const STATS = {
   'sensor.energy_today': [14.2, 18.1, 11.9, 9.8, 16.4, 13.3, 12.4],
 };
 
+const song = (n, title, artist) => ({ queue_item_id: `q${n}`, name: `${artist} - ${title}`, duration: 200, media_item: { media_type: 'track', uri: `library://track/${n}`, name: title, favorite: n === 2, artists: [{ name: artist }], album: { name: 'Placeholder Sessions' } } });
+const found = (type, name, artist) => ({ media_type: type, uri: `library://${type}/${name.toLowerCase().replace(/ /g, '_')}`, name, version: '', image: 'http://192.0.2.1/art.jpg', ...(artist ? { artists: [{ name: artist }] } : {}) });
+
+/** The actions of Music Assistant as Home Assistant 2026.12 has them, and those of its companion. */
+export const MUSIC_SERVICES = {
+  music_assistant: { play_media: { fields: {} }, search: { fields: {} }, get_queue: { fields: { limit: {}, offset: {} } }, play_queue_item: { fields: {} } },
+  mass_queue: { get_queue_items: { fields: {} }, play_queue_item: { fields: {} }, remove_queue_item: { fields: {} } },
+};
+
+/** What an action answers when it is asked for a response. */
+function musicResponse(hass, domain, service, data, entity) {
+  const at = hass.music.findIndex((s) => s.queue_item_id === hass.playing);
+  const rest = hass.music.slice(data.offset ?? at + 1);
+  if (service === 'search') {
+    return /none/.test(data.name) ? { artists: [], albums: [], tracks: [], playlists: [] } : {
+      artists: [found('artist', 'The Example Band')], albums: [found('album', 'Placeholder Sessions', 'The Example Band')],
+      tracks: [found('track', 'Paper Lanterns', 'The Example Band'), found('track', 'Glass Harbour', 'The Example Band')], playlists: [found('playlist', 'Quiet Morning')], radio: [],
+    };
+  }
+  if (domain === 'mass_queue') {
+    return { [data.entity]: rest.map((s) => ({ queue_item_id: s.queue_item_id, media_title: s.media_item.name, media_artist: s.media_item.artists[0].name, media_album_name: s.media_item.album.name })) };
+  }
+  return { [entity]: { current_index: at, current_item: hass.music[at], next_item: hass.music[at + 1] ?? null, ...(data.limit ? { queue_items: rest.slice(0, data.limit) } : {}) } };
+}
+
 export function createMockHass({ states = demoStates(), registry = demoRegistry(), language = 'en', timeFormat = '12' } = {}) {
   const hass = {
     states, ...registry, language,
     locale: { language, number_format: 'language', time_format: timeFormat, time_zone: 'local' },
     config: { time_zone: 'UTC' },
     user: { id: 'demo', is_admin: true },
-    services: {},
+    services: { music_assistant: MUSIC_SERVICES.music_assistant },
+    music: [song(1, 'Paper Lanterns', 'The Example Band'), song(2, 'Glass Harbour', 'The Example Band'), song(3, 'Slow Signals', 'Sample Quartet'), song(4, 'Northern Window', 'Sample Quartet')],
+    playing: 'q1',
     calls: [],
     messages: [],
     listeners: new Set(),
     hassUrl: (path) => path,
     localize: () => '',
-    async callService(domain, service, data = {}, target = {}) {
-      hass.calls.push({ domain, service, data, target });
-      for (const id of [data.entity_id ?? target.entity_id ?? []].flat()) change(id, service, data);
+    async callService(domain, service, data = {}, target = {}, _notify = true, returnResponse = false) {
+      hass.calls.push({ domain, service, data, target: target ?? {} });
+      if (returnResponse) return { context: {}, response: musicResponse(hass, domain, service, data, target?.entity_id) };
+      if (service === 'remove_queue_item') hass.music = hass.music.filter((s) => s.queue_item_id !== data.queue_item_id);
+      if (service === 'play_queue_item') hass.playing = data.queue_item_id;
+      for (const id of [data.entity_id ?? target?.entity_id ?? []].flat()) change(id, service, data);
     },
     async callWS(message) {
       hass.messages.push(message);
@@ -107,6 +146,7 @@ export function createMockHass({ states = demoStates(), registry = demoRegistry(
         return { [id]: values.map((v, i) => ({ start: today - (values.length - 1 - i) * DAY, end: today - (values.length - 2 - i) * DAY, [message.types[0]]: v })) };
       }
       if (message.type === 'history/history_during_period') return {};
+      if (message.type === 'config/entity_registry/get') return { entity_id: message.entity_id, config_entry_id: 'ma_entry' };
       throw new Error(`unknown message ${message.type}`);
     },
     /** Changes a state as if Home Assistant reported it, and tells the cards. */

@@ -168,7 +168,15 @@ class HuiStack extends HTMLElement {
     define('hui-card-picker', HuiCardPicker);
     define('hui-card-element-editor', HuiCardElementEditor);
   }
-  setConfig() {}
+  setConfig(config) {
+    const root = this.shadowRoot ?? this.attachShadow({ mode: 'open' });
+    root.replaceChildren(...(config.cards ?? []).map((card) => {
+      const row = Object.assign(document.createElement('hui-card'), { config: card });
+      row.load();
+      return row;
+    }));
+  }
+  set hass(v) { for (const row of this.shadowRoot?.children ?? []) row.hass = v; }
 }
 
 class Markdown extends HTMLElement {
@@ -178,18 +186,53 @@ class Markdown extends HTMLElement {
   }
 }
 
-window.loadCardHelpers = async () => ({
-  createCardElement(config) {
-    if (config.type === 'vertical-stack') define('hui-vertical-stack-card', HuiStack);
-    if (config.type === 'markdown') define('hui-markdown-card', Markdown);
-    const tag = config.type.startsWith('custom:') ? config.type.slice(7) : `hui-${config.type}-card`;
-    try {
-      if (!customElements.get(tag)) throw new Error(`Unknown type: ${config.type}`);
-      const card = document.createElement(tag);
-      card.setConfig(structuredClone(config));
-      return card;
-    } catch (err) {
-      return el('div', { className: 'error-card', textContent: err.message });
-    }
-  },
+/** Home Assistant's own wrapper around every card of a view or a stack: light DOM, makes the card in load(). */
+define('hui-card', class extends HTMLElement {
+  set hass(v) {
+    this._hass = v;
+    if (this.element) this.element.hass = v;
+  }
+  get hass() { return this._hass; }
+  load() {
+    this.element = createCardElement(this.config);
+    this.element.hass = this._hass;
+    this.element.preview = this.preview;
+    this.element.addEventListener('ll-rebuild', (e) => { e.stopPropagation(); this.load(); }, { once: true });
+    this.replaceChildren(this.element);
+  }
 });
+
+const parentOrHost = (node) => node.parentElement ?? node.getRootNode().host;
+
+/**
+ * Hides itself the way a closed Bubble Card pop-up does: it walks up, through shadow roots, to the
+ * nearest hui-card and sets that to display: none. Opening shows that element again.
+ */
+define('bubble-stand-in', class extends HTMLElement {
+  setConfig(config) { this.textContent = config.name; }
+  set hass(_v) {}
+  connectedCallback() {
+    queueMicrotask(() => {
+      const nearest = (node) => (!node || node.localName === 'hui-card' ? node : nearest(parentOrHost(node)));
+      this.row = nearest(parentOrHost(this));
+      this.open(false);
+    });
+  }
+  open(on) { if (this.row) this.row.style.display = on ? '' : 'none'; }
+});
+
+function createCardElement(config) {
+  if (config.type === 'vertical-stack') define('hui-vertical-stack-card', HuiStack);
+  if (config.type === 'markdown') define('hui-markdown-card', Markdown);
+  const tag = config.type.startsWith('custom:') ? config.type.slice(7) : `hui-${config.type}-card`;
+  try {
+    if (!customElements.get(tag)) throw new Error(`Unknown type: ${config.type}`);
+    const card = document.createElement(tag);
+    card.setConfig(structuredClone(config));
+    return card;
+  } catch (err) {
+    return el('div', { className: 'error-card', textContent: err.message });
+  }
+}
+
+window.loadCardHelpers = async () => ({ createCardElement });

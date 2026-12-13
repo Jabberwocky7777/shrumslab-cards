@@ -83,6 +83,31 @@ test.describe('layout card', () => {
     expect(await page.locator('.extra').evaluate((e) => e.offsetHeight)).toBe(0);
   });
 
+  test('a Bubble Card pop-up in extra_cards hides itself, never the layout', async ({ page }) => {
+    const popup = (name) => ({ type: 'custom:bubble-stand-in', name });
+    await page.evaluate(async (config) => {
+      // as in a view: the layout itself sits in a hui-card
+      const row = Object.assign(document.createElement('hui-card'), { config, hass: window.__test.hass });
+      row.load();
+      document.getElementById('view').replaceChildren(row);
+      window.__test.card = row.firstElementChild;
+      await window.__test.card.updateComplete;
+    }, {
+      type: 'custom:shrumslab-panel-layout', columns: [{ cards: [box(50)] }],
+      extra_cards: [popup('direct'), { type: 'vertical-stack', cards: [popup('stacked'), { type: 'markdown', content: 'inside' }] }, popup('second')],
+    });
+    const popups = page.locator('bubble-stand-in');
+    await expect(popups).toHaveCount(3);
+    await page.waitForTimeout(100);
+    await expect(page.locator('.inner hui-markdown-card')).toBeVisible();
+    for (const i of [0, 1, 2]) await expect(popups.nth(i)).toBeHidden();
+    // opening one shows that one only
+    await popups.nth(0).evaluate((e) => e.open(true));
+    await expect(popups.nth(0)).toBeVisible();
+    for (const i of [1, 2]) await expect(popups.nth(i)).toBeHidden();
+    expect(await page.locator('.extra').evaluate((e) => e.offsetHeight)).toBe(0);
+  });
+
   test('changing one card keeps the elements of the others', async ({ page }) => {
     const kept = await page.evaluate(async () => {
       const config = (title) => ({ type: 'custom:shrumslab-panel-layout', columns: [{ cards: [{ type: 'custom:shrumslab-mini-tile-card', name: 'A' }, { type: 'custom:shrumslab-mini-tile-card', name: title }] }] });

@@ -3,8 +3,9 @@ import { ShrumCard, firstEntities } from '../base/card-base.ts';
 import { gestures } from '../base/gestures.ts';
 import { tokens } from '../base/styles.ts';
 import { domainOf } from '../lib/actions.ts';
-import { formatState, isUnavailable } from '../lib/format.ts';
+import { isUnavailable } from '../lib/format.ts';
 import { allOffCalls, areaName, isOn, resolveTiles, type ResolvedTile } from '../lib/registry.ts';
+import { coverIcon, tileSubtitle } from '../lib/tile.ts';
 import type { Hass, TileGridConfig } from '../lib/types.ts';
 import { t } from '../strings/index.ts';
 
@@ -13,8 +14,11 @@ const ICONS: Record<string, string> = {
   media_player: 'mdi:speaker', scene: 'mdi:palette', script: 'mdi:script-text-play', input_boolean: 'mdi:toggle-switch', binary_sensor: 'mdi:checkbox-blank-circle-outline',
   sensor: 'mdi:eye', button: 'mdi:gesture-tap-button', input_button: 'mdi:gesture-tap-button', automation: 'mdi:robot', vacuum: 'mdi:robot-vacuum', person: 'mdi:account', timer: 'mdi:timer-outline',
 };
-export const iconFor = (hass: Hass, id?: string): string =>
-  (id && (hass.states[id]?.attributes.icon ?? ICONS[domainOf(id)])) || 'mdi:chevron-right';
+export const iconFor = (hass: Hass, id?: string): string => {
+  const entity = id ? hass.states[id] : undefined;
+  const own = entity?.attributes.icon ?? (entity && domainOf(id) === 'cover' ? coverIcon(entity) : undefined);
+  return own ?? ICONS[domainOf(id)] ?? 'mdi:chevron-right';
+};
 
 export class TileGridCard extends ShrumCard<TileGridConfig> {
   static override kind = 'tile-grid' as const;
@@ -50,12 +54,7 @@ export class TileGridCard extends ShrumCard<TileGridConfig> {
     const entity = tile.entity ? hass.states[tile.entity] : undefined;
     const away = Boolean(tile.entity) && (!entity || entity.state === 'unavailable');
     const on = isOn(entity);
-    const domain = domainOf(tile.entity);
-    const brightness = entity?.attributes.brightness;
-    let sub = '';
-    if (away) sub = t('unavailable');
-    else if (tile.entity && domain === 'light') sub = on && config.show_brightness !== false && brightness ? `${Math.max(1, Math.round((brightness / 255) * 100))}%` : '';
-    else if (tile.entity && !['switch', 'input_boolean', 'script', 'scene', 'button', 'input_button'].includes(domain)) sub = formatState(entity, hass);
+    const sub = away ? t('unavailable') : tileSubtitle(entity, hass, config.show_brightness !== false);
     return html`<button class="tile ${on ? 'on' : ''} ${away ? 'away' : ''} ${tile.style === 'outline' ? 'outline' : ''}"
       aria-pressed=${tile.entity ? String(on) : nothing} ${gestures({ entity: tile.entity, hass, actions: tile })}>
       ${tile.entity || tile.icon ? html`<ha-icon icon=${tile.icon || iconFor(hass, tile.entity)}></ha-icon>` : nothing}

@@ -134,6 +134,21 @@ test.describe('tile grid', () => {
     expect((await calls(page)).map((c) => c.service)).toEqual(['cover.toggle']);
   });
 
+  test('fans show their speed, covers their position; only the fan and the helper switch on a tap', async ({ page }) => {
+    const tiles = ['fan.ceiling', 'cover.bedroom_blinds', 'cover.garage_door', 'input_boolean.guest_mode', 'switch.fan_socket'].map((entity) => ({ entity }));
+    await mount(page, 'tile-grid-card', { tiles });
+    const tile = page.locator('.tile');
+    await expect(tile.locator('.sub')).toHaveText(['On · 66%', 'Open · 40%', 'Closed']);
+    for (const i of [0, 1, 2, 3, 4]) await tile.nth(i).click();
+    expect((await calls(page)).map((c) => `${c.service} ${c.entity_id}`)).toEqual(['fan.toggle fan.ceiling', 'input_boolean.toggle input_boolean.guest_mode', 'switch.toggle switch.fan_socket']);
+    expect(await events(page)).toEqual([{ type: 'more-info', entity: 'cover.bedroom_blinds' }, { type: 'more-info', entity: 'cover.garage_door' }]);
+    await expect(tile.first().locator('.sub')).toHaveText('Off');
+    await forget(page);
+    await tile.first().click({ delay: 650 });
+    expect(await events(page)).toEqual([{ type: 'more-info', entity: 'fan.ceiling' }]);
+    expect(await calls(page)).toEqual([]);
+  });
+
   test('automatic tiles with area headings, and as many columns as fit', async ({ page }) => {
     await mount(page, 'tile-grid-card', { columns: 'auto', include: { floor: 'Ground floor', domain: 'light' }, exclude: ['light.kitchen_counter'], group_by: 'area' }, { width: 366 });
     await expect(page.locator('.group')).toHaveText(['Kitchen', 'Living Room']);

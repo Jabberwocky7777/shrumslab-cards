@@ -12,6 +12,29 @@ export function areaOf(hass: Hass, entityId: string): string | undefined {
   return entry?.area_id || (entry?.device_id ? hass.devices?.[entry.device_id]?.area_id : undefined) || undefined;
 }
 
+/** Device id -> its entities. Made once per registry: cards ask on every state change. */
+const byDevice = new WeakMap<object, Map<string, string[]>>();
+
+/** The other entities of the same device, such as the battery sensor of a lock. */
+export function siblings(hass: Hass, entityId: string, domain?: string): string[] {
+  const { entities } = hass;
+  const device = entities?.[entityId]?.device_id;
+  if (!entities || !device) return [];
+  let index = byDevice.get(entities);
+  if (!index) {
+    index = new Map();
+    for (const id of Object.keys(entities)) {
+      const key = entities[id].device_id;
+      if (!key) continue;
+      const list = index.get(key);
+      if (list) list.push(id);
+      else index.set(key, [id]);
+    }
+    byDevice.set(entities, index);
+  }
+  return (index.get(device) ?? []).filter((id) => id !== entityId && (!domain || domainOf(id) === domain));
+}
+
 export const areaName = (hass: Hass, areaId?: string): string | undefined => (areaId ? hass.areas?.[areaId]?.name ?? areaId : undefined);
 
 function labelsOf(hass: Hass, entityId: string): string[] {

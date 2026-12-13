@@ -25,6 +25,7 @@ const SERVICES = new Set(['turn_on', 'turn_off', 'toggle', 'set_temperature', 'o
 const GENERIC = new Set(`living_room_speaker kitchen_speaker bedroom_speaker office_speaker simple_radio
   living_room_ceiling living_room_lamp living_room kitchen kitchen_counter hallway bedroom bedroom_reading porch hidden_helper
   fan_socket tea steps_today steps_week energy_today new_counter washing_machine home front_door garage_door back_window dinner_time evening
+  music_room music_room_favorite music_room_crossfade favorite crossfade ceiling bedroom_blinds guest_mode a other
   offline_devices phone_battery outside_temperature example x gone lights outer inner`.split(/\s+/));
 
 const IMAGE = /\.(png|jpe?g|gif|webp|heic|heif|bmp|tiff?|avif|ico)$/i;

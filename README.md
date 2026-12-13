@@ -75,6 +75,11 @@ buttons of your own. It shows only what the player supports. Without art it show
 | `volume_entity` | `entity` | Another media player for the volume, such as a receiver |
 | `show_source` | `false` | Buttons for the source and sound mode, if the player has them |
 | `show_up_next` | `false` | The next track. Only for players that report it in their attributes; many don't |
+| `show_favorite` | `false` | [Music Assistant](#music-assistant-buttons): a heart that adds the song to your favourites |
+| `show_queue` | `false` | [Music Assistant](#music-assistant-buttons): what plays next |
+| `show_search` | `false` | [Music Assistant](#music-assistant-buttons): find music and play it on this player |
+| `show_crossfade` | `false` | A crossfade button, for players that have a switch for it |
+| `crossfade_entity` | found on the player's device | That switch, if the card can't find it |
 | `buttons` | none | Up to four buttons, each with `name`, `icon` and [actions](#actions) |
 | `tap_action`, `hold_action`, `double_tap_action` | more-info | [Actions](#actions) of the art and title |
 | `theme`, `accent`, `debug` | | See [Options of every card](#options-of-every-card) |
@@ -91,6 +96,23 @@ buttons:
       action: navigate
       navigation_path: "#playlists"
 ```
+
+#### Music Assistant buttons
+
+These appear in the full layout only, on players of the Music Assistant integration, and only when Home Assistant offers what
+they need. What is missing stays hidden:
+
+| Button | Needs |
+| --- | --- |
+| Heart | The *Favorite current song* button entity of the player. It can add a favourite, not remove one |
+| Crossfade | A crossfade switch on the player's device: Music Assistant from Home Assistant 2026.12, and Sonos |
+| Queue | Any version shows the next song. The whole list needs Home Assistant 2026.12 or the companion below |
+| Tap a song in the queue to play it | The action `music_assistant.play_queue_item`, or the companion |
+| Remove a song from the queue | The companion |
+| Search | The actions `music_assistant.search` and `music_assistant.play_media` |
+
+The companion is the community integration [Music Assistant Queue Actions](https://github.com/droans/mass_queue). It is optional
+and not part of this project. Covers are not shown in the lists, because they come from other servers.
 
 <details><summary>The editor</summary>
 
@@ -137,7 +159,7 @@ secondary_entity: sensor.steps_week
 ### Tile Grid
 
 Big flat tiles. Choose them one by one, or let the card fill itself with everything in an area, on a floor or
-with a label. Lights show their brightness. **All off** appears while something in the grid is on; it never
+with a label. Lights show their brightness, fans their speed, and covers how far they are open. **All off** appears while something in the grid is on; it never
 touches locks or covers.
 
 | Option | Default | What it does |
@@ -158,7 +180,7 @@ touches locks or covers.
 | `entity` | none | The entity; leave it out for a link or an action |
 | `name`, `icon` | the entity's own | Text and icon |
 | `style` | `default` | `default` or `outline` |
-| `tap_action`, `hold_action`, `double_tap_action` | toggle, more-info, none | [Actions](#actions) |
+| `tap_action`, `hold_action`, `double_tap_action` | toggle, more-info, none | [Actions](#actions). Covers and locks open their details on a tap |
 
 ```yaml
 type: custom:shrumslab-tile-grid-card
@@ -263,7 +285,7 @@ a script or scene; or the icon, name and state of anything else.
 type: custom:shrumslab-mini-tile-card
 name: Tea 5 min
 active_name: Tea is brewing
-icon: mdi:fan
+icon: mdi:tea
 active_when:
   entity: timer.tea
   state: active
@@ -359,6 +381,9 @@ columns:
       - type: custom:shrumslab-mini-tile-card
         entity: climate.living_room
 ```
+
+[Bubble Card](https://github.com/Clooos/Bubble-Card) pop-ups can go straight into `extra_cards`. Each of them gets a place of its own,
+so a closed pop-up hides itself and not the layout. A pop-up that is already inside a `vertical-stack` keeps working.
 
 <details><summary>The editor</summary>
 
@@ -494,6 +519,10 @@ columns:
         entity: media_player.living_room_speaker
         speaker_name: Living Room
         show_up_next: true
+        show_favorite: true
+        show_queue: true
+        show_search: true
+        show_crossfade: true
         buttons:
           - name: Playlists
             icon: mdi:playlist-music
@@ -516,11 +545,11 @@ columns:
             text: The front door is unlocked
             severity: alert
       - type: custom:shrumslab-tile-grid-card
-        title: Lights
+        title: Living Room
         tiles:
           - { entity: light.living_room_ceiling, name: Ceiling }
           - { entity: light.living_room_lamp, name: Lamp }
-          - entity: light.kitchen
+          - { entity: fan.ceiling, name: Fan }
           - name: All lights ›
             style: outline
             tap_action: { action: navigate, navigation_path: "#all-lights" }
