@@ -6,14 +6,16 @@ A dashboard card runs inside your Home Assistant page with your rights. These ar
 The build, the linter and the tests enforce them.
 
 - **No network access of their own.** No `fetch`, CDN, analytics, remote fonts or remote images. Data comes from the `hass`
-  object Home Assistant hands to every card, and album art only from paths on your own Home Assistant.
+  object Home Assistant hands to every card, and pictures (album art, people, cameras) only from paths on your own Home Assistant.
 - **Nothing is loaded or built while running.** Everything is in the one file. There is no `eval`, `new Function` or import of a URL.
 - **Names, titles and states are never treated as HTML.** They are shown as text, so a song title or a sensor cannot run code.
-- **No tokens.** The cards never read `hass.auth`, and store nothing in the browser.
+- **No tokens.** The cards never read `hass.auth`, and store nothing in the browser. A camera's picture address holds a short-lived key
+  that Home Assistant puts there; the card only hands it to the picture, and never logs or keeps it.
 - **Nothing about your home in the console**, unless you set `debug: true` on a card.
 - **Locks, covers (garage doors), alarm panels, sirens and valves never move from a single tap.** A tap opens their details,
   unless you chose an action for it and turned on `confirmation`. This also holds for groups that contain them and for actions that
   target them. The rule is in `src/lib/actions.ts`, the one place all taps go through.
+- **The Security card cannot unlock or open anything** unless you set `allow_unlock: true`, and then still asks first.
 
 The limit of that last rule: a card cannot see what a **script, scene or automation** does. If one of yours opens a lock, turn on
 confirmation for its tile. Cards of other authors inside Panel Layout follow their own rules.

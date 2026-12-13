@@ -6,6 +6,7 @@ export interface HassEntity {
   attributes: Record<string, any>;
   last_changed?: string;
   last_updated?: string;
+  last_reported?: string;
 }
 
 export interface EntityEntry {
@@ -124,6 +125,7 @@ export interface IncludeConfig {
   floor?: string | string[];
   label?: string | string[];
   domain?: string | string[];
+  integration?: string | string[];
 }
 
 export interface TileGridConfig extends BaseConfig {
@@ -278,6 +280,78 @@ export interface ScreensaverConfig extends BaseConfig {
   pause_on_popup?: boolean;
   on_sleep_action?: ActionConfig;
   on_wake_action?: ActionConfig;
+}
+
+export interface SecurityRow extends Actions {
+  entity?: string;
+  name?: string;
+  battery_entity?: string;
+}
+
+export interface SecurityConfig extends BaseConfig {
+  title?: string;
+  locks?: SecurityRow[];
+  covers?: SecurityRow[];
+  contacts?: SecurityRow[];
+  alarm_entity?: string;
+  show_lock_all?: boolean;
+  show_close_all?: boolean;
+  allow_unlock?: boolean;
+  battery_warn_below?: number;
+}
+
+export interface BatteryConfig extends BaseConfig {
+  title?: string;
+  include?: IncludeConfig;
+  entities?: string[];
+  exclude?: string[];
+  show?: 'low' | 'all';
+  limit?: number;
+  warn_below?: number;
+  alert_below?: number;
+  overrides?: { domain?: string; warn_below?: number; alert_below?: number }[];
+  show_last_seen?: boolean;
+  offline_entity?: string;
+}
+
+export interface ModeConfig extends Actions {
+  entity?: string;
+  name?: string;
+  icon?: string;
+  active_when?: When;
+  confirmation?: ActionConfig['confirmation'];
+}
+
+export interface ModesConfig extends BaseConfig {
+  title?: string;
+  modes?: ModeConfig[];
+  layout?: 'row' | 'wrap' | 'grid';
+  columns?: number;
+  compact?: boolean;
+}
+
+export interface ThermostatConfig extends Actions {
+  entity?: string;
+  name?: string;
+  fan_action?: ActionConfig;
+  fan_active_when?: When;
+}
+
+export interface ClimateConfig extends BaseConfig {
+  title?: string;
+  thermostats?: ThermostatConfig[];
+  show_modes?: boolean;
+}
+
+export interface CameraConfig extends BaseConfig {
+  entity?: string;
+  name?: string;
+  show_name?: boolean;
+  refresh_seconds?: number;
+  activity_entity?: string;
+  motion_entity?: string;
+  aspect_ratio?: string | number;
+  fit?: 'cover' | 'contain';
 }
 
 export interface CardConfig { type: string; [key: string]: unknown }

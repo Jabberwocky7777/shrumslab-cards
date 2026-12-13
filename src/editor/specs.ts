@@ -70,6 +70,18 @@ const timeFormat: FormField = { name: 'time_format', selector: select('time_form
 /** One action each, without hold and double tap. */
 const runs = (...keys: string[]): Field[] => keys.map((key) => ({ fields: actionFields(key) }));
 
+/** Where entities are. */
+const PLACES: Field[] = [
+  { name: 'area', selector: { area: { multiple: true } }, ...asList('area') },
+  { name: 'floor', selector: { floor: { multiple: true } }, ...asList('floor') },
+  { name: 'label', selector: { label: { multiple: true } }, ...asList('label') },
+];
+const several = (options: string[]) => ({ select: { multiple: true, custom_value: true, mode: 'dropdown', options } });
+const securityRows = (list: string, domain: string): Field => ({ list, scope: 'security_row', blank: () => ({}), item: [
+  { name: 'entity', selector: entity(domain) }, { name: 'name', selector: text },
+  { name: 'battery_entity', selector: { entity: { filter: { domain: 'sensor', device_class: 'battery' } } } }, ACTIONS,
+] });
+
 const DOMAINS = ['light', 'switch', 'fan', 'input_boolean', 'media_player', 'cover', 'lock', 'climate', 'scene', 'script', 'binary_sensor'];
 
 // The columns option is a number or "auto", which a dropdown can only give as text.
@@ -122,10 +134,8 @@ export const SPECS: Record<CardKind, Field[]> = {
       { name: 'style', selector: select('style'), default: 'default' }, ACTIONS,
     ] },
     { group: 'include', nest: 'include', content: [
-      { name: 'domain', selector: { select: { multiple: true, custom_value: true, mode: 'dropdown', options: DOMAINS } }, ...asList('domain') },
-      { name: 'area', selector: { area: { multiple: true } }, ...asList('area') },
-      { name: 'floor', selector: { floor: { multiple: true } }, ...asList('floor') },
-      { name: 'label', selector: { label: { multiple: true } }, ...asList('label') },
+      { name: 'domain', selector: several(DOMAINS), ...asList('domain') },
+      ...PLACES,
     ] },
     { name: 'exclude', selector: { entity: { multiple: true } } },
     { name: 'sort', selector: select('sort'), default: 'manual' },
@@ -236,7 +246,7 @@ export const SPECS: Record<CardKind, Field[]> = {
     { name: 'steps_entity', selector: entity('sensor') },
     { name: 'time_entity', selector: entity('sensor', 'timer') },
     { name: 'target_speed_entity', selector: entity('number', 'input_number') },
-    { name: 'speed_presets', selector: { select: { multiple: true, custom_value: true, mode: 'dropdown', options: ['1', '1.5', '2', '2.5', '3', '4', '5', '6'] } },
+    { name: 'speed_presets', selector: several(['1', '1.5', '2', '2.5', '3', '4', '5', '6']),
       get: (d) => d.speed_presets?.map?.(String),
       set: (d, v?: string[]) => setKey(d, 'speed_presets', (v ?? []).map((n) => Number(String(n).replace(',', '.'))).filter((n) => Number.isFinite(n))) },
     { name: 'speed_step', selector: number(0.1, 10, 0.1) },
@@ -257,6 +267,68 @@ export const SPECS: Record<CardKind, Field[]> = {
     { condition: 'sleep_when' }, { condition: 'wake_when' }, { condition: 'pause_when' },
     { name: 'pause_on_popup', selector: bool, default: false },
     ...runs('on_sleep_action', 'on_wake_action'),
+    look(MUSIC),
+  ],
+  security: [
+    { name: 'title', selector: text },
+    securityRows('locks', 'lock'),
+    securityRows('covers', 'cover'),
+    securityRows('contacts', 'binary_sensor'),
+    { name: 'alarm_entity', selector: entity('alarm_control_panel') },
+    { name: 'show_lock_all', selector: bool, default: false },
+    { name: 'show_close_all', selector: bool, default: false },
+    { name: 'allow_unlock', selector: bool, default: false },
+    { name: 'battery_warn_below', selector: number(0, 100, 1, '%'), default: 20 },
+    look(MUSIC),
+  ],
+  battery: [
+    { name: 'title', selector: text },
+    { name: 'show', selector: select('show'), default: 'all' },
+    { name: 'limit', selector: number(1, 500), default: 8 },
+    { group: 'battery_include', nest: 'include', content: [...PLACES, { name: 'integration', selector: several(['matter', 'mobile_app', 'mqtt', 'zha', 'zwave_js']), ...asList('integration') }] },
+    { name: 'entities', selector: { entity: { multiple: true } } },
+    { name: 'exclude', selector: { entity: { multiple: true } } },
+    { name: 'warn_below', selector: number(0, 100, 1, '%'), default: 20 },
+    { name: 'alert_below', selector: number(0, 100, 1, '%'), default: 10 },
+    { list: 'overrides', scope: 'override', blank: () => ({ domain: 'lock', warn_below: 30 }), item: [
+      { name: 'domain', selector: { select: { custom_value: true, mode: 'dropdown', options: ['lock', 'binary_sensor', 'climate', 'cover', 'device_tracker', 'remote', 'vacuum'] } } },
+      { name: 'warn_below', selector: number(0, 100, 1, '%') }, { name: 'alert_below', selector: number(0, 100, 1, '%') },
+    ] },
+    { name: 'show_last_seen', selector: bool, default: true },
+    { name: 'offline_entity', selector: entity('sensor') },
+    ACTIONS,
+    look(MUSIC),
+  ],
+  modes: [
+    { name: 'title', selector: text },
+    { list: 'modes', scope: 'mode', blank: () => ({}), item: [
+      { name: 'entity', selector: entity() }, { name: 'name', selector: text }, { name: 'icon', selector: icon },
+      { condition: 'active_when' }, { fields: confirmationFields }, ACTIONS,
+    ] },
+    { name: 'layout', selector: select('modes_layout'), default: 'row' },
+    { fields: (d) => (d.layout === 'grid' ? [{ name: 'columns', selector: number(1, 12), default: 2 }] : []) },
+    { name: 'compact', selector: bool, default: false },
+    look(MUSIC),
+  ],
+  climate: [
+    { name: 'title', selector: text },
+    { list: 'thermostats', scope: 'thermostat', blank: () => ({}), item: [
+      { name: 'entity', selector: entity('climate') }, { name: 'name', selector: text },
+      ...runs('fan_action'), { condition: 'fan_active_when' }, ACTIONS,
+    ] },
+    { name: 'show_modes', selector: bool, default: false },
+    look(MUSIC),
+  ],
+  'camera-snapshot': [
+    { name: 'entity', selector: entity('camera') },
+    { name: 'name', selector: text },
+    { name: 'show_name', selector: bool, default: true },
+    { name: 'refresh_seconds', selector: number(5, 3600, 1, 's'), default: 10 },
+    { name: 'activity_entity', selector: entity('sensor', 'event', 'input_datetime') },
+    { name: 'motion_entity', selector: entity('binary_sensor', 'input_boolean') },
+    { name: 'aspect_ratio', selector: text, default: '16:9', ...asText('aspect_ratio') },
+    { name: 'fit', selector: select('camera_fit'), default: 'cover' },
+    ACTIONS,
     look(MUSIC),
   ],
 };

@@ -19,6 +19,11 @@ const EDITORS = {
   'people-card': { layout: 'list', people: [{ entity: 'person.alex', room_entity: 'sensor.alex_room' }, { entity: 'person.sam' }] },
   'workout-card': { status_entity: 'sensor.treadmill_status', speed_entity: 'sensor.treadmill_speed', target_speed_entity: 'number.treadmill_target_speed', speed_presets: [1, 1.5, 2] },
   screensaver: { media_player: 'media_player.music_room', sleep_when: { entity: 'binary_sensor.room_presence', state: 'off' } },
+  'security-card': { locks: [{ entity: 'lock.front_door' }, { entity: 'lock.back_door' }], covers: [{ entity: 'cover.garage_door' }], contacts: [], show_lock_all: true },
+  'battery-card': { limit: 6, overrides: [{ domain: 'lock', warn_below: 30 }] },
+  'modes-card': { modes: [{ entity: 'input_boolean.guest_mode' }, { entity: 'scene.evening' }] },
+  'climate-card': { thermostats: [{ entity: 'climate.living_room' }, { entity: 'climate.bedroom' }], show_modes: true },
+  'camera-snapshot-card': { entity: 'camera.driveway', motion_entity: 'binary_sensor.driveway_motion' },
   'panel-layout': {
     header: { type: 'custom:shrumslab-status-bar-card' },
     columns: [{ weight: 1.25, cards: [{ type: 'custom:shrumslab-mini-tile-card', entity: 'climate.living_room' }] }, { weight: 1, cards: [] }],
@@ -38,9 +43,9 @@ try {
     await page.waitForFunction(() => window.__test);
     return page;
   };
-  for (const [name, path, width, height] of [['tablet', '/demo/tablet.html', 1024, 600], ['tablet-family', '/demo/tablet.html?layout=family', 1024, 600], ['phone', '/demo/phone.html', 390, 844]]) {
+  for (const [name, path, width, height] of [['tablet', '/demo/tablet.html', 1024, 600], ['tablet-family', '/demo/tablet.html?layout=family', 1024, 600], ['tablet-house', '/demo/tablet.html?layout=house', 1024, 600], ['phone', '/demo/phone.html', 390, 844]]) {
     const page = await open(path, width, height);
-    await page.locator('shrumslab-status-bar-card .chip').first().waitFor();
+    await page.locator('shrumslab-status-bar-card .chip, shrumslab-modes-card .pill').first().waitFor();
     if (name === 'tablet') await page.evaluate(() => window.__test.hass.set('binary_sensor.back_window', 'on'));
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${OUT}/${name}.png` });
